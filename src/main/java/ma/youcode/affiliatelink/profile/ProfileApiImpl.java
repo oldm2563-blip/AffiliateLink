@@ -13,7 +13,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-class ProfileApiImpl implements ProfileApi {
+    class ProfileApiImpl implements ProfileApi {
 
     private final AdvertiserRepository advertiserRepository;
     private final PublisherRepository publisherRepository;

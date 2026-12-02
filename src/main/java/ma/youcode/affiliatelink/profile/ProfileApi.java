@@ -1,6 +1,7 @@
 package ma.youcode.affiliatelink.profile;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface ProfileApi {
 
@@ -9,4 +10,6 @@ public interface ProfileApi {
     boolean isActiveAdvertiser(Long advertiserId);
 
     List<String> findActivePublisherEmails();
+
+//    Optional<ProfileApi> findByEmail();
 }

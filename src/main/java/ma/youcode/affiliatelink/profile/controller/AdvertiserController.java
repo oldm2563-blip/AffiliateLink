@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import ma.youcode.affiliatelink.profile.dto.request.CreateAdvertiserRequestDTO;
 import ma.youcode.affiliatelink.profile.dto.response.AdvertiserResponseDTO;
 import ma.youcode.affiliatelink.profile.service.AdvertiserService;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -17,6 +18,7 @@ import java.util.List;
 @RequestMapping("/api/advertisers")
 @RequiredArgsConstructor
 public class AdvertiserController {
+    @Qualifier("AdvertiserServiceImpl2")
     private final AdvertiserService advertiserService;
 
     @PostMapping

@@ -59,7 +59,7 @@ public class Campaign {
             );
         }
 
-        if (endDate.isBefore(today)) {
+        if (endDate.isBefore(   today)) {
             throw new IllegalStateException(
                     "An expired campaign cannot be activated."
             );

@@ -31,7 +31,7 @@ public class GlobalExceptionHandler {
     }
     @ExceptionHandler(EmailAlreadyExistsException.class)
     public ResponseEntity<ApiError> handleEmailExists(EmailAlreadyExistsException ex){
-        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), List.of());
+        return build(HttpStatus.CONFLICT, ex.getMessage(), List.of());
     }
 
     private ResponseEntity<ApiError> build(HttpStatus status, String message, List<String> details){

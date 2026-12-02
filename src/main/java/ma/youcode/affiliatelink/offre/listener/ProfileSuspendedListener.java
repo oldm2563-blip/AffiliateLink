@@ -13,11 +13,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/**
- * Runs AFTER the profile transaction commits, asynchronously and in its own
- * transaction (that is what @ApplicationModuleListener does). The event is kept
- * in the event_publication table until this method completes.
- */
+
 @Slf4j
 @Component
 @RequiredArgsConstructor

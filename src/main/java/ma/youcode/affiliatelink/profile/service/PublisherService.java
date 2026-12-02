@@ -7,6 +7,7 @@ import ma.youcode.affiliatelink.profile.dto.request.CreatePublisherRequestDTO;
 import ma.youcode.affiliatelink.profile.dto.response.PublisherResponseDTO;
 import ma.youcode.affiliatelink.profile.entities.Publisher;
 import ma.youcode.affiliatelink.profile.repository.PublisherRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +16,7 @@ import java.util.List;
 @Service
 @AllArgsConstructor
 public class PublisherService {
+    private final PasswordEncoder passwordEncoder;
     private final PublisherRepository publisherRepository;
 
     @Transactional
@@ -25,6 +27,7 @@ public class PublisherService {
 
         Publisher publisher = Publisher.builder()
                 .email(dto.email())
+                .passwordHash(passwordEncoder.encode(dto.password()))
                 .firstName(dto.firstName())
                 .lastName(dto.lastName())
                 .niche(dto.niche())

@@ -24,6 +24,9 @@ public abstract class Profile {
     @Column(nullable = false, unique = true)
     protected String email;
 
+    @Column(name = "password_hash", nullable = false)
+    protected String passwordHash;
+
     @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
