@@ -1,3 +1,4 @@
+
 package ma.youcode.affiliatelink.offre.service;
 
 import lombok.RequiredArgsConstructor;
@@ -15,8 +16,10 @@ import ma.youcode.affiliatelink.offre.enums.PayoutModel;
 import ma.youcode.affiliatelink.offre.repository.CampaignRepository;
 import ma.youcode.affiliatelink.offre.repository.OffreRepository;
 import ma.youcode.affiliatelink.profile.ProfileApi;
+import ma.youcode.affiliatelink.profile.security.CustomUserDetails;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,83 +39,130 @@ public class CampaignService {
     private final CampaignMapper campaignMapper;
 
     @Transactional
-    public CampaignResponseDTO createCampaign(Long offreId, CreateCampaignRequestDTO request) {
+    public CampaignResponseDTO createCampaign(
+            Long offreId,
+            CreateCampaignRequestDTO request,
+            CustomUserDetails user) {
+
         Offre offre = offreRepository.findById(offreId)
-                .orElseThrow(() -> new ResourcesNotFoundException("Offer not found with id: " + offreId));
+                .orElseThrow(() -> new ResourcesNotFoundException(
+                        "Offer not found with id: " + offreId));
+
+        checkOwnership(offre, user);
 
         Long advertiserId = offre.getAdvertiserId();
+
         if (!profileApi.advertiserExists(advertiserId)) {
-            throw new ResourcesNotFoundException("Advertiser not found with id: " + advertiserId);
+            throw new ResourcesNotFoundException(
+                    "Advertiser not found with id: " + advertiserId);
         }
+
         if (!profileApi.isActiveAdvertiser(advertiserId)) {
-            log.warn("Campaign creation refused: advertiser {} is not active", advertiserId);
+            log.warn("Campaign creation refused: advertiser {} is not active",
+                    advertiserId);
             throw new BusinessRuleException("Advertiser is not active");
         }
 
-        // input errors -> 400
         if (!request.endDate().isAfter(request.startDate())) {
-            throw new ValidationException("Campaign end date must be after start date");
+            throw new ValidationException(
+                    "Campaign end date must be after start date");
         }
+
         if (request.payoutModel() == PayoutModel.CPA_PERCENT
                 && request.payoutValue().compareTo(HUNDRED) > 0) {
-            throw new ValidationException("Percentage payout must be between 0 and 100");
+            throw new ValidationException(
+                    "Percentage payout must be between 0 and 100");
         }
 
         Campaign campaign = campaignMapper.toEntity(request);
-        offre.addCampaign(campaign);               // keeps both sides of the relation in sync
+        offre.addCampaign(campaign);
 
         Campaign saved = campaignRepository.save(campaign);
-        log.info("Campaign {} created for offer {}", saved.getId(), offreId);
+
+        log.info("Campaign {} created for offer {} by user {}",
+                saved.getId(), offreId, user.getId());
+
         return campaignMapper.toResponse(saved);
     }
 
     @Transactional(readOnly = true)
-    public Page<CampaignResponseDTO> getCampaigns(CampaignStatus status, Pageable pageable) {
-        Page<Campaign> page = (status == null)
+    public Page<CampaignResponseDTO> getCampaigns(
+            CampaignStatus status,
+            Pageable pageable) {
+
+        Page<Campaign> page = status == null
                 ? campaignRepository.findAll(pageable)
                 : campaignRepository.findByStatus(status, pageable);
+
         return page.map(campaignMapper::toResponse);
     }
 
-    /**
-     * Atomic: if activating fails, nothing (including the pause of the previous
-     * active campaign) is committed.
-     */
     @Transactional
-    public void updateCampaignStatus(Long campaignId, CampaignStatus newStatus) {
+    public void updateCampaignStatus(
+            Long campaignId,
+            CampaignStatus newStatus,
+            CustomUserDetails user) {
+
         Campaign campaign = campaignRepository.findById(campaignId)
-                .orElseThrow(() -> new ResourcesNotFoundException("Campaign not found with id: " + campaignId));
+                .orElseThrow(() -> new ResourcesNotFoundException(
+                        "Campaign not found with id: " + campaignId));
+
+        checkOwnership(campaign.getOffre(), user);
 
         CampaignStatus previous = campaign.getStatus();
 
         try {
             switch (newStatus) {
                 case ACTIVE -> {
-                    campaign.activate(LocalDate.now());   // validates transition + expiry first
+                    campaign.activate(LocalDate.now());
                     pauseOtherActiveCampaigns(campaign);
                 }
                 case PAUSED -> campaign.pause();
                 case ENDED -> campaign.end();
-                case DRAFT -> throw new IllegalStateException("A campaign cannot return to DRAFT");
+                case DRAFT -> throw new IllegalStateException(
+                        "A campaign cannot return to DRAFT");
             }
         } catch (IllegalStateException e) {
             log.warn("Transition refused for campaign {}: {} -> {} ({})",
                     campaignId, previous, newStatus, e.getMessage());
+
             throw new BusinessRuleException(e.getMessage());
         }
 
         campaignRepository.save(campaign);
-        log.info("Campaign {} status changed: {} -> {}", campaignId, previous, newStatus);
+
+        log.info("Campaign {} status changed: {} -> {} by user {}",
+                campaignId, previous, newStatus, user.getId());
+    }
+
+    private void checkOwnership(Offre offre, CustomUserDetails user) {
+        boolean admin = isAdmin(user);
+        boolean owner = offre.getAdvertiserId().equals(user.getId());
+
+        if (!admin && !owner) {
+            throw new BusinessRuleException(
+                    "You are not allowed to manage this offer or its campaigns.");
+        }
+    }
+
+    private boolean isAdmin(CustomUserDetails user) {
+        return user.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch("ROLE_ADMIN"::equals);
     }
 
     private void pauseOtherActiveCampaigns(Campaign activated) {
         campaignRepository
-                .findByOffre_IdAndStatus(activated.getOffre().getId(), CampaignStatus.ACTIVE)
+                .findByOffre_IdAndStatus(
+                        activated.getOffre().getId(),
+                        CampaignStatus.ACTIVE)
                 .stream()
                 .filter(other -> !other.getId().equals(activated.getId()))
                 .forEach(other -> {
                     other.pause();
-                    log.info("Campaign {} paused: campaign {} activated on the same offer",
+
+                    log.info(
+                            "Campaign {} paused: campaign {} activated on the same offer",
                             other.getId(), activated.getId());
                 });
     }

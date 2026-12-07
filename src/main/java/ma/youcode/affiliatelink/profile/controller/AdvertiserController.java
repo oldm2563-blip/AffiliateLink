@@ -18,7 +18,6 @@ import java.util.List;
 @RequestMapping("/api/advertisers")
 @RequiredArgsConstructor
 public class AdvertiserController {
-    @Qualifier("AdvertiserServiceImpl2")
     private final AdvertiserService advertiserService;
 
     @PostMapping

@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import ma.youcode.affiliatelink.common.exceptions.BusinessRuleException;
 import ma.youcode.affiliatelink.common.exceptions.ResourcesNotFoundException;
+import ma.youcode.affiliatelink.common.exceptions.ValidationException;
 import ma.youcode.affiliatelink.offre.dto.CreateOffreRequestDTO;
 import ma.youcode.affiliatelink.offre.dto.OffreMapper;
 import ma.youcode.affiliatelink.offre.dto.OffreResponseDTO;
@@ -14,8 +15,10 @@ import ma.youcode.affiliatelink.offre.enums.Niche;
 import ma.youcode.affiliatelink.offre.repository.OffreRepository;
 import ma.youcode.affiliatelink.offre.repository.TagRepository;
 import ma.youcode.affiliatelink.profile.ProfileApi;
+import ma.youcode.affiliatelink.profile.security.CustomUserDetails;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,90 +39,63 @@ public class OffreService {
 
     @Transactional
     public OffreResponseDTO createOffre(
-            Long advertiserId,
+            CustomUserDetails user,
             CreateOffreRequestDTO request) {
+
+        Long advertiserId = user.getId();
 
         if (!profileApi.advertiserExists(advertiserId)) {
             throw new ResourcesNotFoundException(
-                    "Advertiser not found with id: " + advertiserId);          // 404
+                    "Advertiser not found with id: " + advertiserId);
         }
+
         if (!profileApi.isActiveAdvertiser(advertiserId)) {
-            log.warn("Offer creation refused: advertiser {} is not active", advertiserId);
-            throw new BusinessRuleException("Advertiser is not active");       // 409
+            log.warn("Offer creation refused: advertiser {} is not active",
+                    advertiserId);
+            throw new BusinessRuleException("Advertiser is not active");
         }
 
         Offre offre = new Offre();
         offre.setAdvertiserId(advertiserId);
-        offre.setTitle(request.title().trim());
-        offre.setDescription(request.description().trim());
-        offre.setLandingUrl(request.landingUrl().trim());
-        offre.setNiche(request.niche());
-
-        Set<Tag> tags = request.tags() == null
-                ? Set.of()
-                : request.tags().stream()
-                .map(String::trim)
-                .map(tag -> tag.toLowerCase(Locale.ROOT))
-                .filter(tag -> !tag.isEmpty())
-                .distinct()
-                .map(this::findOrCreateTag)
-                .collect(Collectors.toSet());
-
-        offre.setTags(tags);
+        applyRequest(offre, request);
 
         Offre saved = offreRepository.save(offre);
-        log.info("Offer {} created by advertiser {}", saved.getId(), advertiserId);
+
+        log.info("Offer {} created by advertiser {}",
+                saved.getId(), advertiserId);
+
         return offreMapper.toResponse(saved);
     }
 
     @Transactional(readOnly = true)
     public OffreResponseDTO getOffreById(Long id) {
-        Offre offre = offreRepository.findById(id)
-                .orElseThrow(() -> new ResourcesNotFoundException(
-                        "Offer not found with id: " + id));
-
-        return offreMapper.toDetailResponse(offre);   // includes campaigns
+        Offre offre = findOffer(id);
+        return offreMapper.toDetailResponse(offre);
     }
 
     @Transactional
     public OffreResponseDTO updateOffre(
             Long id,
-            Long advertiserId,
+            CustomUserDetails user,
             CreateOffreRequestDTO request) {
 
-        Offre offre = offreRepository.findById(id)
-                .orElseThrow(() -> new ResourcesNotFoundException(
-                        "Offer not found with id: " + id));
+        Offre offre = findOffer(id);
 
-        if (!offre.getAdvertiserId().equals(advertiserId)) {
-            log.warn("Offer {} update refused: advertiser {} is not the owner", id, advertiserId);
+        if (!isAdmin(user) &&
+                !offre.getAdvertiserId().equals(user.getId())) {
+            log.warn("Offer {} update refused for user {}",
+                    id, user.getId());
+
             throw new BusinessRuleException(
                     "You can only update your own offers.");
         }
 
-        offre.setTitle(request.title().trim());
-        offre.setDescription(request.description().trim());
-        offre.setLandingUrl(request.landingUrl().trim());
-        offre.setNiche(request.niche());
-
-        Set<Tag> tags = new HashSet<>();
-
-        if (request.tags() != null) {
-            Set<String> names = new HashSet<>();
-
-            for (String name : request.tags()) {
-                name = name.trim().toLowerCase(Locale.ROOT);
-
-                if (!name.isEmpty() && names.add(name)) {
-                    tags.add(findOrCreateTag(name));
-                }
-            }
-        }
-
-        offre.setTags(tags);
+        applyRequest(offre, request);
 
         Offre saved = offreRepository.save(offre);
-        log.info("Offer {} updated", saved.getId());
+
+        log.info("Offer {} updated by user {}", saved.getId(), user.getId());
+
         return offreMapper.toResponse(saved);
     }
 
@@ -131,13 +107,38 @@ public class OffreService {
             String keyword,
             Pageable pageable) {
 
-        log.debug("Searching offers niche={} advertiserId={} tag={} keyword={}",
-                niche, advertiserId, tag, keyword);
         return offreRepository
                 .searchOffres(niche, advertiserId, tag, keyword, pageable)
                 .map(offreMapper::toResponse);
     }
 
+    private Offre findOffer(Long id) {
+        return offreRepository.findById(id)
+                .orElseThrow(() -> new ResourcesNotFoundException(
+                        "Offer not found with id: " + id));
+    }
+
+    private void applyRequest(
+            Offre offre,
+            CreateOffreRequestDTO request) {
+
+        offre.setTitle(request.title().trim());
+        offre.setDescription(request.description().trim());
+        offre.setLandingUrl(request.landingUrl().trim());
+        offre.setNiche(request.niche());
+
+        Set<Tag> tags = request.tags() == null
+                ? Set.of()
+                : request.tags().stream()
+                .map(String::trim)
+                .map(name -> name.toLowerCase(Locale.ROOT))
+                .filter(name -> !name.isEmpty())
+                .distinct()
+                .map(this::findOrCreateTag)
+                .collect(Collectors.toSet());
+
+        offre.setTags(tags);
+    }
 
     private Tag findOrCreateTag(String name) {
         return tagRepository.findByNameIgnoreCase(name)
@@ -146,5 +147,11 @@ public class OffreService {
                     tag.setName(name);
                     return tagRepository.save(tag);
                 });
+    }
+
+    private boolean isAdmin(CustomUserDetails user) {
+        return user.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch("ROLE_ADMIN"::equals);
     }
 }
