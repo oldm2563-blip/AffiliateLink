@@ -14,5 +14,6 @@ public record CampaignInfo(
         BigDecimal budget,
         String payoutModel,
         BigDecimal payoutValue,
-        String status
+        String status,
+        String landingUrl
 ) {}

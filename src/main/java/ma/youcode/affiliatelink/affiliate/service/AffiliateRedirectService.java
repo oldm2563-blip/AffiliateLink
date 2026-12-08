@@ -1,0 +1,67 @@
+package ma.youcode.affiliatelink.affiliate.service;
+
+import lombok.RequiredArgsConstructor;
+import ma.youcode.affiliatelink.affiliate.dto.AffiliateRedirectResult;
+import ma.youcode.affiliatelink.affiliate.entity.AffiliateClick;
+import ma.youcode.affiliatelink.affiliate.entity.Participation;
+import ma.youcode.affiliatelink.affiliate.repository.AffiliateClickRepository;
+import ma.youcode.affiliatelink.affiliate.repository.ParticipationRepository;
+import ma.youcode.affiliatelink.common.exceptions.ResourcesNotFoundException;
+import ma.youcode.affiliatelink.offre.CampaignInfo;
+import ma.youcode.affiliatelink.offre.OfferApi;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.LocalDateTime;
+
+@Service
+@RequiredArgsConstructor
+public class AffiliateRedirectService {
+    private final ParticipationRepository participationRepository;
+    private final AffiliateClickRepository clickRepository;
+    private final OfferApi offerApi;
+
+    @Transactional
+    public AffiliateRedirectResult recordClickAndGetDestination(
+            String affiliateCode, String remoteIp) {
+        Participation participation = participationRepository
+                .findByAffiliateCode(affiliateCode)
+                .orElseThrow(() -> new ResourcesNotFoundException("Affiliate link not found"));
+
+        CampaignInfo campaign = offerApi.getCampaign(participation.getCampaignId())
+                .filter(info -> "ACTIVE".equals(info.status()))
+                .orElseThrow(() -> new ResourcesNotFoundException("Campaign is not active"));
+
+        String ipHash = hashIp(remoteIp);
+        LocalDateTime now = LocalDateTime.now();
+        boolean billable = !clickRepository
+                .existsByParticipationIdAndVisitorIpHashAndBillableTrueAndClickedAtAfter(
+                        participation.getId(), ipHash, now.minusMinutes(10));
+
+        AffiliateClick click = new AffiliateClick();
+        click.setParticipation(participation);
+        click.setVisitorIpHash(ipHash);
+        click.setBillable(billable);
+        click.setClickedAt(now);
+        click = clickRepository.save(click);
+
+        return new AffiliateRedirectResult(campaign.landingUrl(), click.getClickId(), billable);
+    }
+
+    private String hashIp(String ip) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(ip.getBytes(StandardCharsets.UTF_8));
+            StringBuilder result = new StringBuilder(digest.length * 2);
+            for (byte value : digest) {
+                result.append(String.format("%02x", value));
+            }
+            return result.toString();
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-256 is not available", exception);
+        }
+    }
+}

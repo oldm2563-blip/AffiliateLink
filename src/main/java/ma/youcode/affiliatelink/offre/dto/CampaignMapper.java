@@ -13,6 +13,7 @@ public interface CampaignMapper {
 
     @Mapping(target = "offreId", source = "offre.id")
     @Mapping(target = "advertiserId", source = "offre.advertiserId")
+    @Mapping(target = "landingUrl", source = "offre.landingUrl")
     CampaignInfo toInfo(Campaign campaign);
 
     // status has no setter (the entity owns it) and defaults to DRAFT

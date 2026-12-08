@@ -36,7 +36,8 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/publishers", "/api/advertisers").denyAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/publishers/**", "/api/advertisers/**",
-                                "/api/offres", "/api/offres/**", "/api/campaigns").permitAll()
+                                "/api/offres", "/api/offres/**", "/api/campaigns",
+                                "/r/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/offres").hasRole("ADVERTISER")
                         .requestMatchers(HttpMethod.POST, "/api/offres/*/campaigns").hasAnyRole("ADVERTISER", "ADMIN")
