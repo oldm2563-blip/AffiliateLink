@@ -1,3 +1,4 @@
+
 package ma.youcode.affiliatelink.offre.service;
 
 import ma.youcode.affiliatelink.common.exceptions.BusinessRuleException;
@@ -11,6 +12,8 @@ import ma.youcode.affiliatelink.offre.enums.Niche;
 import ma.youcode.affiliatelink.offre.repository.OffreRepository;
 import ma.youcode.affiliatelink.offre.repository.TagRepository;
 import ma.youcode.affiliatelink.profile.ProfileApi;
+import ma.youcode.affiliatelink.profile.entities.Advertiser;
+import ma.youcode.affiliatelink.profile.security.CustomUserDetails;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -39,18 +42,33 @@ class OffreServiceTest {
 
     @Mock
     private OffreRepository offreRepository;
+
     @Mock
     private TagRepository tagRepository;
+
     @Mock
     private ProfileApi profileApi;
+
     @Mock
     private OffreMapper offreMapper;
 
     @InjectMocks
     private OffreService offreService;
 
+    private CustomUserDetails advertiserUser() {
+        Advertiser advertiser = new Advertiser();
+        advertiser.setId(1L);
+        return new CustomUserDetails(advertiser);
+    }
+
     private CreateOffreRequestDTO request(Set<String> tags) {
-        return new CreateOffreRequestDTO("Title", "Description", "https://shop.com", Niche.TECH, tags);
+        return new CreateOffreRequestDTO(
+                "Title",
+                "Description",
+                "https://shop.com",
+                Niche.TECH,
+                tags
+        );
     }
 
     @Test
@@ -76,18 +94,20 @@ class OffreServiceTest {
 
         offreService.getOffreById(1L);
 
-        assertThat(offre.getTitle() == dto.title());
+        assertThat(offre.getTitle()).isEqualTo(dto.title());
     }
 
     private Offre createOffreAndGetSavedEntity(Set<String> tags) {
         when(profileApi.advertiserExists(1L)).thenReturn(true);
         when(profileApi.isActiveAdvertiser(1L)).thenReturn(true);
-        when(offreRepository.save(any(Offre.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(offreRepository.save(any(Offre.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
 
-        offreService.createOffre(1L, request(tags));
+        offreService.createOffre(advertiserUser(), request(tags));
 
         ArgumentCaptor<Offre> captor = ArgumentCaptor.forClass(Offre.class);
         verify(offreRepository).save(captor.capture());
+
         return captor.getValue();
     }
 
@@ -95,24 +115,24 @@ class OffreServiceTest {
 
     @Test
     void createOffre_throwsNotFound_whenAdvertiserDoesNotExist() {
-        // Given
         when(profileApi.advertiserExists(1L)).thenReturn(false);
 
-        // When / Then
-        assertThatThrownBy(() -> offreService.createOffre(1L, request(Set.of())))
-                .isInstanceOf(ResourcesNotFoundException.class);
+        assertThatThrownBy(() ->
+                offreService.createOffre(advertiserUser(), request(Set.of()))
+        ).isInstanceOf(ResourcesNotFoundException.class);
+
         verify(offreRepository, never()).save(any());
     }
 
     @Test
     void createOffre_throwsBusinessRule_whenAdvertiserIsNotActive() {
-        // Given
         when(profileApi.advertiserExists(1L)).thenReturn(true);
         when(profileApi.isActiveAdvertiser(1L)).thenReturn(false);
 
-        // When / Then
-        assertThatThrownBy(() -> offreService.createOffre(1L, request(Set.of())))
-                .isInstanceOf(BusinessRuleException.class);
+        assertThatThrownBy(() ->
+                offreService.createOffre(advertiserUser(), request(Set.of()))
+        ).isInstanceOf(BusinessRuleException.class);
+
         verify(offreRepository, never()).save(any());
     }
 
@@ -120,29 +140,30 @@ class OffreServiceTest {
 
     @Test
     void createOffre_savesTagsInLowercaseWithoutDuplicates() {
-        // Given
-        when(tagRepository.save(any(Tag.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(tagRepository.save(any(Tag.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
 
-        // When
-        Offre saved = createOffreAndGetSavedEntity(Set.of("Java", "JAVA", " java ", "Spring"));
+        Offre saved = createOffreAndGetSavedEntity(
+                Set.of("Java", "JAVA", " java ", "Spring")
+        );
 
-        // Then
-        assertThat(saved.getTags()).extracting(Tag::getName)
+        assertThat(saved.getTags())
+                .extracting(Tag::getName)
                 .containsExactlyInAnyOrder("java", "spring");
+
         verify(tagRepository, times(2)).save(any(Tag.class));
     }
 
     @Test
     void createOffre_reusesAnExistingTag() {
-        // Given
         Tag existing = new Tag();
         existing.setName("java");
-        when(tagRepository.findByNameIgnoreCase("java")).thenReturn(Optional.of(existing));
 
-        // When
+        when(tagRepository.findByNameIgnoreCase("java"))
+                .thenReturn(Optional.of(existing));
+
         Offre saved = createOffreAndGetSavedEntity(Set.of("Java"));
 
-        // Then
         assertThat(saved.getTags()).containsExactly(existing);
         verify(tagRepository, never()).save(any(Tag.class));
     }
@@ -151,29 +172,33 @@ class OffreServiceTest {
 
     @Test
     void searchOffres_passesAllCriteriaToTheRepository() {
-        // Given
         Pageable pageable = PageRequest.of(0, 10);
-        when(offreRepository.searchOffres(Niche.TECH, 1L, "java", "phone", pageable))
-                .thenReturn(new PageImpl<>(List.of()));
 
-        // When
-        offreService.searchOffres(Niche.TECH, 1L, "java", "phone", pageable);
+        when(offreRepository.searchOffres(
+                Niche.TECH, 1L, "java", "phone", pageable
+        )).thenReturn(new PageImpl<>(List.of()));
 
-        // Then
-        verify(offreRepository).searchOffres(Niche.TECH, 1L, "java", "phone", pageable);
+        offreService.searchOffres(
+                Niche.TECH, 1L, "java", "phone", pageable
+        );
+
+        verify(offreRepository).searchOffres(
+                Niche.TECH, 1L, "java", "phone", pageable
+        );
     }
 
     @Test
     void searchOffres_acceptsNoCriteria() {
-        // Given
         Pageable pageable = PageRequest.of(0, 10);
-        when(offreRepository.searchOffres(null, null, null, null, pageable))
-                .thenReturn(new PageImpl<>(List.of()));
 
-        // When
-        var result = offreService.searchOffres(null, null, null, null, pageable);
+        when(offreRepository.searchOffres(
+                null, null, null, null, pageable
+        )).thenReturn(new PageImpl<>(List.of()));
 
-        // Then
+        var result = offreService.searchOffres(
+                null, null, null, null, pageable
+        );
+
         assertThat(result).isEmpty();
     }
 }

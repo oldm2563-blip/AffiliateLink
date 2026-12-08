@@ -1,3 +1,4 @@
+
 package ma.youcode.affiliatelink.offre.service;
 
 import ma.youcode.affiliatelink.common.exceptions.BusinessRuleException;
@@ -13,6 +14,8 @@ import ma.youcode.affiliatelink.offre.enums.PayoutModel;
 import ma.youcode.affiliatelink.offre.repository.CampaignRepository;
 import ma.youcode.affiliatelink.offre.repository.OffreRepository;
 import ma.youcode.affiliatelink.profile.ProfileApi;
+import ma.youcode.affiliatelink.profile.entities.Advertiser;
+import ma.youcode.affiliatelink.profile.security.CustomUserDetails;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -38,15 +41,24 @@ class CampaignServiceTest {
 
     @Mock
     private CampaignRepository campaignRepository;
+
     @Mock
     private OffreRepository offreRepository;
+
     @Mock
     private ProfileApi profileApi;
+
     @Mock
     private CampaignMapper campaignMapper;
 
     @InjectMocks
     private CampaignService campaignService;
+
+    private CustomUserDetails advertiserUser() {
+        Advertiser advertiser = new Advertiser();
+        advertiser.setId(5L);
+        return new CustomUserDetails(advertiser);
+    }
 
     private Offre offre() {
         Offre offre = new Offre();
@@ -63,10 +75,21 @@ class CampaignServiceTest {
         return campaign;
     }
 
-    private CreateCampaignRequestDTO request(PayoutModel model, String payout, int endOffsetDays) {
+    private CreateCampaignRequestDTO request(
+            PayoutModel model,
+            String payout,
+            int endOffsetDays
+    ) {
         LocalDate start = LocalDate.now();
-        return new CreateCampaignRequestDTO("Summer", start, start.plusDays(endOffsetDays),
-                new BigDecimal("100"), model, new BigDecimal(payout));
+
+        return new CreateCampaignRequestDTO(
+                "Summer",
+                start,
+                start.plusDays(endOffsetDays),
+                new BigDecimal("100"),
+                model,
+                new BigDecimal(payout)
+        );
     }
 
     private void advertiserIsActive() {
@@ -78,56 +101,72 @@ class CampaignServiceTest {
 
     @Test
     void createCampaign_savesCampaign_whenRequestIsValid() {
-        // Given
         Offre offre = offre();
         Campaign mapped = new Campaign();
-        CampaignResponseDTO expected = CampaignResponseDTO.builder().name("Summer").build();
+
+        CampaignResponseDTO expected =
+                CampaignResponseDTO.builder().name("Summer").build();
+
         advertiserIsActive();
+
         when(offreRepository.findById(10L)).thenReturn(Optional.of(offre));
         when(campaignMapper.toEntity(any())).thenReturn(mapped);
         when(campaignRepository.save(mapped)).thenReturn(mapped);
         when(campaignMapper.toResponse(mapped)).thenReturn(expected);
 
-        // When
-        CampaignResponseDTO result = campaignService.createCampaign(10L, request(PayoutModel.CPC, "2", 10));
+        CampaignResponseDTO result = campaignService.createCampaign(
+                10L,
+                request(PayoutModel.CPC, "2", 10),
+                advertiserUser()
+        );
 
-        // Then
         assertThat(result).isEqualTo(expected);
         assertThat(mapped.getOffre()).isSameAs(offre);
     }
 
     @Test
     void createCampaign_throwsNotFound_whenOfferDoesNotExist() {
-        // Given
         when(offreRepository.findById(10L)).thenReturn(Optional.empty());
 
-        // When / Then
-        assertThatThrownBy(() -> campaignService.createCampaign(10L, request(PayoutModel.CPC, "2", 10)))
-                .isInstanceOf(ResourcesNotFoundException.class);
+        assertThatThrownBy(() -> campaignService.createCampaign(
+                10L,
+                request(PayoutModel.CPC, "2", 10),
+                advertiserUser()
+        )).isInstanceOf(ResourcesNotFoundException.class);
     }
 
     @ParameterizedTest
     @ValueSource(ints = {0, -1})
-    void createCampaign_throwsValidation_whenEndDateIsNotAfterStartDate(int endOffsetDays) {
-        // Given
+    void createCampaign_throwsValidation_whenEndDateIsNotAfterStartDate(
+            int endOffsetDays
+    ) {
         advertiserIsActive();
-        when(offreRepository.findById(10L)).thenReturn(Optional.of(offre()));
 
-        // When / Then
-        assertThatThrownBy(() -> campaignService.createCampaign(10L, request(PayoutModel.CPC, "2", endOffsetDays)))
-                .isInstanceOf(ValidationException.class);
+        when(offreRepository.findById(10L))
+                .thenReturn(Optional.of(offre()));
+
+        assertThatThrownBy(() -> campaignService.createCampaign(
+                10L,
+                request(PayoutModel.CPC, "2", endOffsetDays),
+                advertiserUser()
+        )).isInstanceOf(ValidationException.class);
+
         verify(campaignRepository, never()).save(any());
     }
 
     @Test
     void createCampaign_throwsValidation_whenPercentIsOver100() {
-        // Given
         advertiserIsActive();
-        when(offreRepository.findById(10L)).thenReturn(Optional.of(offre()));
 
-        // When / Then
-        assertThatThrownBy(() -> campaignService.createCampaign(10L, request(PayoutModel.CPA_PERCENT, "100.01", 10)))
-                .isInstanceOf(ValidationException.class);
+        when(offreRepository.findById(10L))
+                .thenReturn(Optional.of(offre()));
+
+        assertThatThrownBy(() -> campaignService.createCampaign(
+                10L,
+                request(PayoutModel.CPA_PERCENT, "100.01", 10),
+                advertiserUser()
+        )).isInstanceOf(ValidationException.class);
+
         verify(campaignRepository, never()).save(any());
     }
 
@@ -135,63 +174,81 @@ class CampaignServiceTest {
 
     @Test
     void updateStatus_throwsNotFound_whenCampaignDoesNotExist() {
-        // Given
-        when(campaignRepository.findById(1L)).thenReturn(Optional.empty());
+        when(campaignRepository.findById(1L))
+                .thenReturn(Optional.empty());
 
-        // When / Then
-        assertThatThrownBy(() -> campaignService.updateCampaignStatus(1L, CampaignStatus.ACTIVE))
-                .isInstanceOf(ResourcesNotFoundException.class);
+        assertThatThrownBy(() -> campaignService.updateCampaignStatus(
+                1L,
+                CampaignStatus.ACTIVE,
+                advertiserUser()
+        )).isInstanceOf(ResourcesNotFoundException.class);
     }
 
     @Test
     void updateStatus_toActive_pausesTheOtherActiveCampaignOfTheSameOffer() {
-        // Given
         Offre offre = offre();
+
         Campaign toActivate = campaign(1L, offre);
         Campaign alreadyActive = campaign(2L, offre);
+
         alreadyActive.activate(LocalDate.now());
-        when(campaignRepository.findById(1L)).thenReturn(Optional.of(toActivate));
-        when(campaignRepository.findByOffre_IdAndStatus(10L, CampaignStatus.ACTIVE))
-                .thenReturn(List.of(toActivate, alreadyActive));
 
-        // When
-        campaignService.updateCampaignStatus(1L, CampaignStatus.ACTIVE);
+        when(campaignRepository.findById(1L))
+                .thenReturn(Optional.of(toActivate));
 
-        // Then
+        when(campaignRepository.findByOffre_IdAndStatus(
+                10L,
+                CampaignStatus.ACTIVE
+        )).thenReturn(List.of(toActivate, alreadyActive));
+
+        campaignService.updateCampaignStatus(
+                1L,
+                CampaignStatus.ACTIVE,
+                advertiserUser()
+        );
+
         assertThat(toActivate.getStatus()).isEqualTo(CampaignStatus.ACTIVE);
         assertThat(alreadyActive.getStatus()).isEqualTo(CampaignStatus.PAUSED);
     }
 
     @Test
     void updateStatus_toActive_throwsBusinessRule_whenCampaignIsExpired() {
-        // Given
         Campaign expired = campaign(1L, offre());
         expired.setEndDate(LocalDate.now().minusDays(1));
-        when(campaignRepository.findById(1L)).thenReturn(Optional.of(expired));
 
-        // When / Then
-        assertThatThrownBy(() -> campaignService.updateCampaignStatus(1L, CampaignStatus.ACTIVE))
-                .isInstanceOf(BusinessRuleException.class);
+        when(campaignRepository.findById(1L))
+                .thenReturn(Optional.of(expired));
+
+        assertThatThrownBy(() -> campaignService.updateCampaignStatus(
+                1L,
+                CampaignStatus.ACTIVE,
+                advertiserUser()
+        )).isInstanceOf(BusinessRuleException.class);
+
         verify(campaignRepository, never()).save(any());
     }
 
     @Test
     void updateStatus_toPaused_throwsBusinessRule_whenCampaignIsDraft() {
-        // Given
-        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaign(1L, offre())));
+        when(campaignRepository.findById(1L))
+                .thenReturn(Optional.of(campaign(1L, offre())));
 
-        // When / Then
-        assertThatThrownBy(() -> campaignService.updateCampaignStatus(1L, CampaignStatus.PAUSED))
-                .isInstanceOf(BusinessRuleException.class);
+        assertThatThrownBy(() -> campaignService.updateCampaignStatus(
+                1L,
+                CampaignStatus.PAUSED,
+                advertiserUser()
+        )).isInstanceOf(BusinessRuleException.class);
     }
 
     @Test
     void updateStatus_toDraft_throwsBusinessRule() {
-        // Given
-        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaign(1L, offre())));
+        when(campaignRepository.findById(1L))
+                .thenReturn(Optional.of(campaign(1L, offre())));
 
-        // When / Then
-        assertThatThrownBy(() -> campaignService.updateCampaignStatus(1L, CampaignStatus.DRAFT))
-                .isInstanceOf(BusinessRuleException.class);
+        assertThatThrownBy(() -> campaignService.updateCampaignStatus(
+                1L,
+                CampaignStatus.DRAFT,
+                advertiserUser()
+        )).isInstanceOf(BusinessRuleException.class);
     }
 }
