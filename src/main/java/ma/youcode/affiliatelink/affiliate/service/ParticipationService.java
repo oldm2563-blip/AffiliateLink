@@ -7,7 +7,9 @@ import ma.youcode.affiliatelink.common.exceptions.BusinessRuleException;
 import ma.youcode.affiliatelink.common.exceptions.ResourcesNotFoundException;
 import ma.youcode.affiliatelink.offre.CampaignInfo;
 import ma.youcode.affiliatelink.offre.OfferApi;
+import ma.youcode.affiliatelink.profile.ProfileApi;
 import ma.youcode.affiliatelink.profile.security.CustomUserDetails;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,9 +21,14 @@ public class ParticipationService {
 
     private final ParticipationRepository participationRepository;
     private final OfferApi offerApi;
+    private final ProfileApi profileApi;
 
     @Transactional
     public Participation joinCampaign(Long campaignId, CustomUserDetails user) {
+
+        if (!profileApi.isActivePublisher(user.getId())) {
+            throw new BusinessRuleException("Only active publishers can participate");
+        }
 
         CampaignInfo campaign = offerApi.getCampaign(campaignId)
                 .orElseThrow(() ->
@@ -42,6 +49,12 @@ public class ParticipationService {
         participation.setCampaignId(campaignId);
         participation.setAffiliateCode(UUID.randomUUID().toString());
 
-        return participationRepository.save(participation);
+        try {
+            return participationRepository.save(participation);
+        } catch (DataIntegrityViolationException exception) {
+            // The unique constraint is the final guard against simultaneous duplicate joins.
+            throw new BusinessRuleException(
+                    "You are already participating in this campaign");
+        }
     }
 }

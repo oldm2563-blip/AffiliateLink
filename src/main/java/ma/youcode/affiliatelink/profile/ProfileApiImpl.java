@@ -35,6 +35,15 @@ import java.util.List;
 
     @Override
     @Transactional(readOnly = true)
+    public boolean isActivePublisher(Long publisherId) {
+        return publisherRepository.findById(publisherId)
+                .map(Publisher::getStatus)
+                .filter(Status.ACTIVE::equals)
+                .isPresent();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<String> findActivePublisherEmails() {
         return publisherRepository.findByStatus(Status.ACTIVE).stream()
                 .map(Publisher::getEmail)

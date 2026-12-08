@@ -9,6 +9,8 @@ public interface ProfileApi {
 
     boolean isActiveAdvertiser(Long advertiserId);
 
+    boolean isActivePublisher(Long publisherId);
+
     List<String> findActivePublisherEmails();
 
 //    Optional<ProfileApi> findByEmail();
