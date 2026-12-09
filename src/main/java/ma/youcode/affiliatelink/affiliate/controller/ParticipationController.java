@@ -3,7 +3,7 @@ package ma.youcode.affiliatelink.affiliate.controller;
 import lombok.RequiredArgsConstructor;
 import ma.youcode.affiliatelink.affiliate.entity.Participation;
 import ma.youcode.affiliatelink.affiliate.service.ParticipationService;
-import ma.youcode.affiliatelink.profile.security.CustomUserDetails;
+import ma.youcode.affiliatelink.security.CurrentUser;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -21,7 +21,7 @@ public class ParticipationController {
     @PreAuthorize("hasRole('PUBLISHER')")
     public Participation joinCampaign(
             @PathVariable Long campaignId,
-            @AuthenticationPrincipal CustomUserDetails user) {
+            @AuthenticationPrincipal CurrentUser user) {
 
         return participationService.joinCampaign(campaignId, user);
     }

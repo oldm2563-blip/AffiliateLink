@@ -8,6 +8,7 @@ import ma.youcode.affiliatelink.profile.service.PublisherService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -20,10 +21,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(PublisherController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class PublisherControllerIT {
 
     private static final String VALID_BODY = """
-            {"email":"pub@mail.com","firstName":"Sara","lastName":"Alami",
+            {"email":"pub@mail.com","password":"TestPassword123!","firstName":"Sara","lastName":"Alami",
              "niche":"TECH","bio":"My bio","country":"Morocco"}
             """;
 
@@ -49,7 +51,7 @@ class PublisherControllerIT {
     void post_returns400_whenFirstNameIsMissing() throws Exception {
         // Given
         String body = """
-                {"email":"pub@mail.com","lastName":"Alami","niche":"TECH","bio":"My bio","country":"Morocco"}
+                {"email":"pub@mail.com","password":"TestPassword123!","lastName":"Alami","niche":"TECH","bio":"My bio","country":"Morocco"}
                 """;
 
         // When / Then

@@ -10,7 +10,7 @@ import ma.youcode.affiliatelink.offre.dto.OffreResponseDTO;
 import ma.youcode.affiliatelink.offre.enums.Niche;
 import ma.youcode.affiliatelink.offre.service.CampaignService;
 import ma.youcode.affiliatelink.offre.service.OffreService;
-import ma.youcode.affiliatelink.profile.security.CustomUserDetails;
+import ma.youcode.affiliatelink.security.CurrentUser;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -56,7 +56,7 @@ public class OffreController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public OffreResponseDTO createOffre(
-            @AuthenticationPrincipal CustomUserDetails user,
+            @AuthenticationPrincipal CurrentUser user,
             @Valid @RequestBody CreateOffreRequestDTO request) {
 
         return offreService.createOffre(user, request);
@@ -65,7 +65,7 @@ public class OffreController {
     @PutMapping("/{id}")
     public OffreResponseDTO updateOffre(
             @PathVariable Long id,
-            @AuthenticationPrincipal CustomUserDetails user,
+            @AuthenticationPrincipal CurrentUser user,
             @Valid @RequestBody CreateOffreRequestDTO request) {
 
         return offreService.updateOffre(id, user, request);
@@ -75,7 +75,7 @@ public class OffreController {
     @ResponseStatus(HttpStatus.CREATED)
     public CampaignResponseDTO createCampaign(
             @PathVariable Long id,
-            @AuthenticationPrincipal CustomUserDetails user,
+            @AuthenticationPrincipal CurrentUser user,
             @Valid @RequestBody CreateCampaignRequestDTO request) {
 
         return campaignService.createCampaign(id, request, user);

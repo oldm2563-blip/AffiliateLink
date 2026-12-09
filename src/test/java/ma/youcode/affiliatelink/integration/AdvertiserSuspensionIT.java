@@ -1,6 +1,10 @@
 package ma.youcode.affiliatelink.integration;
 
 import org.junit.jupiter.api.Test;
+import ma.youcode.affiliatelink.profile.dto.request.UpdateProfileStatusRequestDTO;
+import ma.youcode.affiliatelink.profile.enums.Status;
+import ma.youcode.affiliatelink.profile.service.ProfileService;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.Duration;
 
@@ -11,6 +15,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class AdvertiserSuspensionIT extends AbstractApiIT {
 
+    @Autowired
+    private ProfileService profileService;
+
     @Test
     void suspendingAnAdvertiser_pausesItsActiveCampaigns() throws Exception {
         // Given: an active advertiser with one ACTIVE campaign
@@ -20,7 +27,7 @@ class AdvertiserSuspensionIT extends AbstractApiIT {
         setCampaignStatus(campaignId, "ACTIVE");
 
         // When
-        setProfileStatus(advertiserId, "SUSPENDED");
+        profileService.updateStatus(advertiserId, new UpdateProfileStatusRequestDTO(Status.SUSPENDED));
 
         // Then: the pause is done asynchronously, after the commit
         await().atMost(Duration.ofSeconds(15)).untilAsserted(() ->

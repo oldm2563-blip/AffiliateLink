@@ -15,7 +15,7 @@ import ma.youcode.affiliatelink.offre.enums.Niche;
 import ma.youcode.affiliatelink.offre.repository.OffreRepository;
 import ma.youcode.affiliatelink.offre.repository.TagRepository;
 import ma.youcode.affiliatelink.profile.ProfileApi;
-import ma.youcode.affiliatelink.profile.security.CustomUserDetails;
+import ma.youcode.affiliatelink.security.CurrentUser;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.GrantedAuthority;
@@ -39,10 +39,10 @@ public class OffreService {
 
     @Transactional
     public OffreResponseDTO createOffre(
-            CustomUserDetails user,
+            CurrentUser user,
             CreateOffreRequestDTO request) {
 
-        Long advertiserId = user.getId();
+        Long advertiserId = user.profileId();
 
         if (!profileApi.advertiserExists(advertiserId)) {
             throw new ResourcesNotFoundException(
@@ -76,15 +76,15 @@ public class OffreService {
     @Transactional
     public OffreResponseDTO updateOffre(
             Long id,
-            CustomUserDetails user,
+            CurrentUser user,
             CreateOffreRequestDTO request) {
 
         Offre offre = findOffer(id);
 
         if (!isAdmin(user) &&
-                !offre.getAdvertiserId().equals(user.getId())) {
+                !offre.getAdvertiserId().equals(user.profileId())) {
             log.warn("Offer {} update refused for user {}",
-                    id, user.getId());
+                    id, user.accountId());
 
             throw new BusinessRuleException(
                     "You can only update your own offers.");
@@ -94,7 +94,7 @@ public class OffreService {
 
         Offre saved = offreRepository.save(offre);
 
-        log.info("Offer {} updated by user {}", saved.getId(), user.getId());
+        log.info("Offer {} updated by user {}", saved.getId(), user.accountId());
 
         return offreMapper.toResponse(saved);
     }
@@ -149,9 +149,7 @@ public class OffreService {
                 });
     }
 
-    private boolean isAdmin(CustomUserDetails user) {
-        return user.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .anyMatch("ROLE_ADMIN"::equals);
+    private boolean isAdmin(CurrentUser user) {
+        return "ADMIN".equals(user.role());
     }
 }

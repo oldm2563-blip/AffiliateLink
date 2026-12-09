@@ -16,10 +16,9 @@ import ma.youcode.affiliatelink.offre.enums.PayoutModel;
 import ma.youcode.affiliatelink.offre.repository.CampaignRepository;
 import ma.youcode.affiliatelink.offre.repository.OffreRepository;
 import ma.youcode.affiliatelink.profile.ProfileApi;
-import ma.youcode.affiliatelink.profile.security.CustomUserDetails;
+import ma.youcode.affiliatelink.security.CurrentUser;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,7 +41,7 @@ public class CampaignService {
     public CampaignResponseDTO createCampaign(
             Long offreId,
             CreateCampaignRequestDTO request,
-            CustomUserDetails user) {
+            CurrentUser user) {
 
         Offre offre = offreRepository.findById(offreId)
                 .orElseThrow(() -> new ResourcesNotFoundException(
@@ -80,7 +79,7 @@ public class CampaignService {
         Campaign saved = campaignRepository.save(campaign);
 
         log.info("Campaign {} created for offer {} by user {}",
-                saved.getId(), offreId, user.getId());
+                saved.getId(), offreId, user.accountId());
 
         return campaignMapper.toResponse(saved);
     }
@@ -101,7 +100,7 @@ public class CampaignService {
     public void updateCampaignStatus(
             Long campaignId,
             CampaignStatus newStatus,
-            CustomUserDetails user) {
+            CurrentUser user) {
 
         Campaign campaign = campaignRepository.findById(campaignId)
                 .orElseThrow(() -> new ResourcesNotFoundException(
@@ -132,12 +131,12 @@ public class CampaignService {
         campaignRepository.save(campaign);
 
         log.info("Campaign {} status changed: {} -> {} by user {}",
-                campaignId, previous, newStatus, user.getId());
+                campaignId, previous, newStatus, user.accountId());
     }
 
-    private void checkOwnership(Offre offre, CustomUserDetails user) {
+    private void checkOwnership(Offre offre, CurrentUser user) {
         boolean admin = isAdmin(user);
-        boolean owner = offre.getAdvertiserId().equals(user.getId());
+        boolean owner = offre.getAdvertiserId().equals(user.profileId());
 
         if (!admin && !owner) {
             throw new BusinessRuleException(
@@ -145,10 +144,8 @@ public class CampaignService {
         }
     }
 
-    private boolean isAdmin(CustomUserDetails user) {
-        return user.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .anyMatch("ROLE_ADMIN"::equals);
+    private boolean isAdmin(CurrentUser user) {
+        return "ADMIN".equals(user.role());
     }
 
     private void pauseOtherActiveCampaigns(Campaign activated) {

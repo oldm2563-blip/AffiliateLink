@@ -12,8 +12,7 @@ import ma.youcode.affiliatelink.offre.enums.Niche;
 import ma.youcode.affiliatelink.offre.repository.OffreRepository;
 import ma.youcode.affiliatelink.offre.repository.TagRepository;
 import ma.youcode.affiliatelink.profile.ProfileApi;
-import ma.youcode.affiliatelink.profile.entities.Advertiser;
-import ma.youcode.affiliatelink.profile.security.CustomUserDetails;
+import ma.youcode.affiliatelink.security.CurrentUser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -55,10 +54,8 @@ class OffreServiceTest {
     @InjectMocks
     private OffreService offreService;
 
-    private CustomUserDetails advertiserUser() {
-        Advertiser advertiser = new Advertiser();
-        advertiser.setId(1L);
-        return new CustomUserDetails(advertiser);
+    private CurrentUser advertiserUser() {
+        return new CurrentUser(100L, 1L, "ADVERTISER");
     }
 
     private CreateOffreRequestDTO request(Set<String> tags) {

@@ -37,7 +37,8 @@ class ProfileRepositoriesIT extends AbstractMySqlIT {
     void savedProfile_hasStatusPendingByDefault() {
         // Given / When
         Advertiser saved = advertiserRepository.save(Advertiser.builder()
-                .email("new@acme.com").companyName("New").sector("Tech").website("https://acme.com").build());
+                .email("new@acme.com").passwordHash("test-password-hash")
+                .companyName("New").sector("Tech").website("https://acme.com").build());
 
         // Then
         assertThat(saved.getStatus()).isEqualTo(Status.PENDING);

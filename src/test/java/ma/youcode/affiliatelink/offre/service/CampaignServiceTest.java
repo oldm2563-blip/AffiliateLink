@@ -14,8 +14,7 @@ import ma.youcode.affiliatelink.offre.enums.PayoutModel;
 import ma.youcode.affiliatelink.offre.repository.CampaignRepository;
 import ma.youcode.affiliatelink.offre.repository.OffreRepository;
 import ma.youcode.affiliatelink.profile.ProfileApi;
-import ma.youcode.affiliatelink.profile.entities.Advertiser;
-import ma.youcode.affiliatelink.profile.security.CustomUserDetails;
+import ma.youcode.affiliatelink.security.CurrentUser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -54,10 +53,8 @@ class CampaignServiceTest {
     @InjectMocks
     private CampaignService campaignService;
 
-    private CustomUserDetails advertiserUser() {
-        Advertiser advertiser = new Advertiser();
-        advertiser.setId(5L);
-        return new CustomUserDetails(advertiser);
+    private CurrentUser advertiserUser() {
+        return new CurrentUser(100L, 5L, "ADVERTISER");
     }
 
     private Offre offre() {

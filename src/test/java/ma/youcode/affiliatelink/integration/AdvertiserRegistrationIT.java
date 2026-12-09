@@ -27,11 +27,11 @@ class AdvertiserRegistrationIT extends AbstractApiIT {
         // Given
         registerAdvertiser("ads@acme.com");
         String secondBody = """
-                {"email":"ads@acme.com","companyName":"Another company","sector":"Tech","website":"https://acme.com"}
+                {"email":"ads@acme.com","password":"TestPassword123!","companyName":"Another company","sector":"Tech","website":"https://acme.com"}
                 """;
 
         // When / Then
-        mockMvc.perform(post("/api/advertisers").contentType(MediaType.APPLICATION_JSON).content(secondBody))
+        mockMvc.perform(post("/api/auth/register/advertiser").contentType(MediaType.APPLICATION_JSON).content(secondBody))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));
 

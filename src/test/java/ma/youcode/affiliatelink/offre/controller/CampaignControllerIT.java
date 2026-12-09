@@ -8,8 +8,7 @@ import ma.youcode.affiliatelink.offre.dto.CreateCampaignRequestDTO;
 import ma.youcode.affiliatelink.offre.enums.CampaignStatus;
 import ma.youcode.affiliatelink.offre.service.CampaignService;
 import ma.youcode.affiliatelink.offre.service.OffreService;
-import ma.youcode.affiliatelink.profile.entities.Advertiser;
-import ma.youcode.affiliatelink.profile.security.CustomUserDetails;
+import ma.youcode.affiliatelink.security.CurrentUser;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -46,19 +45,18 @@ class CampaignControllerIT {
     @MockitoBean
     private OffreService offreService;
 
-    private CustomUserDetails advertiserUser() {
-        Advertiser advertiser = new Advertiser();
-        advertiser.setId(1L);
-        return new CustomUserDetails(advertiser);
+    private CurrentUser advertiserUser() {
+        return new CurrentUser(100L, 1L, "ADVERTISER");
     }
 
     private UsernamePasswordAuthenticationToken advertiserAuthentication() {
-        CustomUserDetails user = advertiserUser();
+        CurrentUser user = advertiserUser();
 
         return new UsernamePasswordAuthenticationToken(
                 user,
                 null,
-                user.getAuthorities()
+                java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority(
+                        "ROLE_" + user.role()))
         );
     }
 
@@ -67,7 +65,7 @@ class CampaignControllerIT {
         when(campaignService.createCampaign(
                 eq(1L),
                 any(CreateCampaignRequestDTO.class),
-                any(CustomUserDetails.class)
+                any(CurrentUser.class)
         )).thenReturn(
                 CampaignResponseDTO.builder()
                         .id(1L)
@@ -100,7 +98,7 @@ class CampaignControllerIT {
         when(campaignService.createCampaign(
                 eq(1L),
                 any(CreateCampaignRequestDTO.class),
-                any(CustomUserDetails.class)
+                any(CurrentUser.class)
         )).thenThrow(new ResourcesNotFoundException("Offer not found with id: 1"));
 
         mockMvc.perform(post("/api/offres/1/campaigns")
@@ -136,7 +134,7 @@ class CampaignControllerIT {
                 .updateCampaignStatus(
                         eq(99L),
                         eq(CampaignStatus.ACTIVE),
-                        any(CustomUserDetails.class)
+                        any(CurrentUser.class)
                 );
 
         mockMvc.perform(patch("/api/campaigns/99/status")
@@ -155,7 +153,7 @@ class CampaignControllerIT {
                 .updateCampaignStatus(
                         eq(1L),
                         eq(CampaignStatus.PAUSED),
-                        any(CustomUserDetails.class)
+                        any(CurrentUser.class)
                 );
 
         mockMvc.perform(patch("/api/campaigns/1/status")

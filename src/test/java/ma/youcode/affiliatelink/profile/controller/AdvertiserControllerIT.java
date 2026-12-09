@@ -8,6 +8,7 @@ import ma.youcode.affiliatelink.profile.service.AdvertiserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -20,10 +21,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AdvertiserController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class AdvertiserControllerIT {
 
     private static final String VALID_BODY = """
-            {"email":"ads@acme.com","companyName":"Acme","sector":"Tech","website":"https://acme.com"}
+            {"email":"ads@acme.com","password":"TestPassword123!","companyName":"Acme","sector":"Tech","website":"https://acme.com"}
             """;
 
     @Autowired
@@ -48,7 +50,7 @@ class AdvertiserControllerIT {
     void post_returns400_whenEmailIsInvalid() throws Exception {
         // Given
         String body = """
-                {"email":"not-an-email","companyName":"Acme","sector":"Tech","website":"https://acme.com"}
+                {"email":"not-an-email","password":"TestPassword123!","companyName":"Acme","sector":"Tech","website":"https://acme.com"}
                 """;
 
         // When / Then

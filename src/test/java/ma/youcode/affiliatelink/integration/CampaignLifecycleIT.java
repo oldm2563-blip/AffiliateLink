@@ -38,6 +38,7 @@ class CampaignLifecycleIT extends AbstractApiIT {
 
         // When / Then
         mockMvc.perform(patch("/api/campaigns/" + campaignId + "/status")
+                        .header("Authorization", "Bearer " + campaignAuthorizationToken(campaignId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\":\"PAUSED\"}"))
                 .andExpect(status().isConflict());

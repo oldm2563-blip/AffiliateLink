@@ -38,6 +38,8 @@ public abstract class AbstractMySqlIT {
                 statement.execute("SET FOREIGN_KEY_CHECKS = 0");
 
                 String[] tables = {
+                        "security_refresh_tokens",
+                        "security_users",
                         "offre_tags",
                         "campaigns",
                         "offres",

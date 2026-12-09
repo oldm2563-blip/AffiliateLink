@@ -8,7 +8,7 @@ import ma.youcode.affiliatelink.common.exceptions.ResourcesNotFoundException;
 import ma.youcode.affiliatelink.offre.CampaignInfo;
 import ma.youcode.affiliatelink.offre.OfferApi;
 import ma.youcode.affiliatelink.profile.ProfileApi;
-import ma.youcode.affiliatelink.profile.security.CustomUserDetails;
+import ma.youcode.affiliatelink.security.CurrentUser;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,9 +24,9 @@ public class ParticipationService {
     private final ProfileApi profileApi;
 
     @Transactional
-    public Participation joinCampaign(Long campaignId, CustomUserDetails user) {
+    public Participation joinCampaign(Long campaignId, CurrentUser user) {
 
-        if (!profileApi.isActivePublisher(user.getId())) {
+        if (user.profileId() == null || !profileApi.isActivePublisher(user.profileId())) {
             throw new BusinessRuleException("Only active publishers can participate");
         }
 
@@ -39,13 +39,13 @@ public class ParticipationService {
         }
 
         if (participationRepository.existsByPublisherIdAndCampaignId(
-                user.getId(), campaignId)) {
+                user.profileId(), campaignId)) {
             throw new BusinessRuleException(
                     "You are already participating in this campaign");
         }
 
         Participation participation = new Participation();
-        participation.setPublisherId(user.getId());
+        participation.setPublisherId(user.profileId());
         participation.setCampaignId(campaignId);
         participation.setAffiliateCode(UUID.randomUUID().toString());
 

@@ -6,7 +6,7 @@ import ma.youcode.affiliatelink.offre.dto.CampaignResponseDTO;
 import ma.youcode.affiliatelink.offre.dto.UpdateCampaignStatusRequestDTO;
 import ma.youcode.affiliatelink.offre.enums.CampaignStatus;
 import ma.youcode.affiliatelink.offre.service.CampaignService;
-import ma.youcode.affiliatelink.profile.security.CustomUserDetails;
+import ma.youcode.affiliatelink.security.CurrentUser;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -32,7 +32,7 @@ public class CampaignController {
     public void updateCampaignStatus(
             @PathVariable Long id,
             @Valid @RequestBody UpdateCampaignStatusRequestDTO request,
-            @AuthenticationPrincipal CustomUserDetails user) {
+            @AuthenticationPrincipal CurrentUser user) {
 
         campaignService.updateCampaignStatus(id, request.status(), user);
     }
