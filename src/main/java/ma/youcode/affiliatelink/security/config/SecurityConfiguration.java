@@ -44,6 +44,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.PUT, "/api/offres/**").hasAnyRole("ADVERTISER", "ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/campaigns/*/status").hasAnyRole("ADVERTISER", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/affiliate/participations/**").hasRole("PUBLISHER")
+                        .requestMatchers(HttpMethod.POST, "/api/affiliate/postbacks").hasRole("ADVERTISER")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer.jwt(jwt -> jwt
                         .jwtAuthenticationConverter(jwtAuthenticationConverter())));

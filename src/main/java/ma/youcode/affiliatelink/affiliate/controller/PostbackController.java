@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 import ma.youcode.affiliatelink.affiliate.dto.PostbackRequest;
 import ma.youcode.affiliatelink.affiliate.dto.PostbackResponse;
 import ma.youcode.affiliatelink.affiliate.service.PostbackService;
-import ma.youcode.affiliatelink.profile.security.CustomUserDetails;
+import ma.youcode.affiliatelink.security.CurrentUser;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -25,8 +25,8 @@ public class PostbackController {
     @PreAuthorize("hasRole('ADVERTISER')")
     public ResponseEntity<PostbackResponse> declare(
             @Valid @RequestBody PostbackRequest request,
-            @AuthenticationPrincipal CustomUserDetails user) {
-        PostbackResponse response = postbackService.declare(user.getId(), request);
+            @AuthenticationPrincipal CurrentUser user) {
+        PostbackResponse response = postbackService.declare(user.profileId(), request);
         return ResponseEntity.status(response.created() ? HttpStatus.CREATED : HttpStatus.OK)
                 .body(response);
     }

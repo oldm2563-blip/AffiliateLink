@@ -5,6 +5,7 @@ import ma.youcode.affiliatelink.affiliate.dto.PostbackRequest;
 import ma.youcode.affiliatelink.affiliate.dto.PostbackResponse;
 import ma.youcode.affiliatelink.affiliate.entity.AffiliateClick;
 import ma.youcode.affiliatelink.affiliate.entity.Conversion;
+import ma.youcode.affiliatelink.affiliate.enums.ConversionType;
 import ma.youcode.affiliatelink.affiliate.repository.AffiliateClickRepository;
 import ma.youcode.affiliatelink.affiliate.repository.ConversionRepository;
 import ma.youcode.affiliatelink.common.exceptions.BusinessRuleException;
@@ -49,8 +50,9 @@ public class PostbackService {
         }
 
         boolean compatible = switch (campaign.payoutModel()) {
-            case "CPL" -> request.conversionType().name().equals("SIGNUP");
-            case "CPA_FIXED", "CPA_PERCENT" -> request.conversionType().name().equals("SALE");
+            case "CPL" -> request.conversionType() == ConversionType.SIGNUP;
+            case "CPA_FIXED", "CPA_PERCENT", "CPA" ->
+                    request.conversionType() == ConversionType.SALE;
             default -> false;
         };
         if (!compatible) {
