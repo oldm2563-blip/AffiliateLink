@@ -49,6 +49,9 @@ class AffiliateRedirectServiceTest {
         participation.setId(12L);
         participation.setCampaignId(31L);
         participation.setAffiliateCode("affiliate-code");
+    }
+
+    private void stubValidClickFlow() {
         when(participationRepository.findByAffiliateCode("affiliate-code"))
                 .thenReturn(Optional.of(participation));
         when(offerApi.getCampaign(31L)).thenReturn(Optional.of(activeCampaign()));
@@ -61,6 +64,7 @@ class AffiliateRedirectServiceTest {
 
     @Test
     void recordsAnUnseenVisitorAsBillableAndStoresOnlyAnIpHash() {
+        stubValidClickFlow();
         when(clickRepository.existsByParticipationIdAndVisitorIpHashAndBillableTrueAndClickedAtAfter(
                 eq(12L), anyString(), any(LocalDateTime.class))).thenReturn(false);
 
@@ -78,6 +82,7 @@ class AffiliateRedirectServiceTest {
 
     @Test
     void recordsARepeatedVisitorAsNonBillableButStillReturnsANewClickId() {
+        stubValidClickFlow();
         when(clickRepository.existsByParticipationIdAndVisitorIpHashAndBillableTrueAndClickedAtAfter(
                 eq(12L), anyString(), any(LocalDateTime.class))).thenReturn(false, true);
 
@@ -102,6 +107,8 @@ class AffiliateRedirectServiceTest {
 
     @Test
     void rejectsLinksForCampaignsThatAreNoLongerActive() {
+        when(participationRepository.findByAffiliateCode("affiliate-code"))
+                .thenReturn(Optional.of(participation));
         when(offerApi.getCampaign(31L)).thenReturn(Optional.of(inactiveCampaign()));
 
         assertThatThrownBy(() -> service.recordClickAndGetDestination("affiliate-code", "203.0.113.7"))

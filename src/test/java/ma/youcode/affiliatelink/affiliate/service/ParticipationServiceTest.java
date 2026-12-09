@@ -8,8 +8,7 @@ import ma.youcode.affiliatelink.common.exceptions.ResourcesNotFoundException;
 import ma.youcode.affiliatelink.offre.CampaignInfo;
 import ma.youcode.affiliatelink.offre.OfferApi;
 import ma.youcode.affiliatelink.profile.ProfileApi;
-import ma.youcode.affiliatelink.profile.entities.Publisher;
-import ma.youcode.affiliatelink.profile.security.CustomUserDetails;
+import ma.youcode.affiliatelink.security.CurrentUser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,10 +46,8 @@ class ParticipationServiceTest {
         when(profileApi.isActivePublisher(10L)).thenReturn(true);
     }
 
-    private CustomUserDetails publisherUser() {
-        Publisher publisher = new Publisher();
-        publisher.setId(10L);
-        return new CustomUserDetails(publisher);
+    private CurrentUser publisherUser() {
+        return new CurrentUser(100L, 10L, "PUBLISHER");
     }
 
     private CampaignInfo activeCampaign() {
@@ -71,7 +68,7 @@ class ParticipationServiceTest {
 
     @Test
     void shouldJoinActiveCampaignSuccessfully() {
-        CustomUserDetails user = publisherUser();
+        CurrentUser user = publisherUser();
 
         when(offerApi.getCampaign(20L))
                 .thenReturn(Optional.of(activeCampaign()));
@@ -95,7 +92,7 @@ class ParticipationServiceTest {
 
     @Test
     void shouldRejectDuplicateParticipation() {
-        CustomUserDetails user = publisherUser();
+        CurrentUser user = publisherUser();
 
         when(offerApi.getCampaign(20L))
                 .thenReturn(Optional.of(activeCampaign()));
@@ -113,7 +110,7 @@ class ParticipationServiceTest {
 
     @Test
     void shouldRejectInactiveCampaign() {
-        CustomUserDetails user = publisherUser();
+        CurrentUser user = publisherUser();
 
         CampaignInfo inactiveCampaign = new CampaignInfo(
                 20L,
@@ -145,7 +142,7 @@ class ParticipationServiceTest {
 
     @Test
     void shouldThrowWhenCampaignDoesNotExist() {
-        CustomUserDetails user = publisherUser();
+        CurrentUser user = publisherUser();
 
         when(offerApi.getCampaign(20L))
                 .thenReturn(Optional.empty());
