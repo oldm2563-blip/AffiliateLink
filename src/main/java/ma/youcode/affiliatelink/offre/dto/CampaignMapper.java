@@ -19,6 +19,7 @@ public interface CampaignMapper {
     // status has no setter (the entity owns it) and defaults to DRAFT
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "offre", ignore = true)
+    @Mapping(target = "reservedBudget", ignore = true)
     @Mapping(target = "name", expression = "java(request.name().trim())")
     Campaign toEntity(CreateCampaignRequestDTO request);
 }

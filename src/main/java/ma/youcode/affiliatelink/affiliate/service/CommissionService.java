@@ -2,7 +2,6 @@ package ma.youcode.affiliatelink.affiliate.service;
 
 import lombok.RequiredArgsConstructor;
 import ma.youcode.affiliatelink.affiliate.dto.CommissionResponse;
-import ma.youcode.affiliatelink.affiliate.entity.Commission;
 import ma.youcode.affiliatelink.affiliate.entity.AffiliateClick;
 import ma.youcode.affiliatelink.affiliate.entity.Commission;
 import ma.youcode.affiliatelink.affiliate.entity.Conversion;
@@ -11,6 +10,7 @@ import ma.youcode.affiliatelink.affiliate.enums.CommissionStatus;
 import ma.youcode.affiliatelink.affiliate.event.CampaignBudgetExhausted;
 import ma.youcode.affiliatelink.affiliate.repository.CommissionRepository;
 import ma.youcode.affiliatelink.common.exceptions.BusinessRuleException;
+import ma.youcode.affiliatelink.common.exceptions.ResourcesNotFoundException;
 import ma.youcode.affiliatelink.offre.BudgetReservation;
 import ma.youcode.affiliatelink.offre.CampaignInfo;
 import ma.youcode.affiliatelink.offre.OfferApi;
@@ -94,6 +94,36 @@ public class CommissionService {
     private CommissionResponse response(Commission commission) {
         return new CommissionResponse(commission.getId(), commission.getCampaignId(),
                 commission.getClick().getId(), commission.getConversion() == null ? null : commission.getConversion().getId(),
-                commission.getAmount(), commission.getStatus());
+                commission.getAmount(), commission.getStatus(), commission.getRefusalReason());
+    }
+
+    @Transactional
+    public CommissionResponse validate(Long commissionId, Long advertiserId) {
+        Commission commission = repository.findByIdForUpdate(commissionId)
+                .orElseThrow(() -> new ResourcesNotFoundException("Commission not found"));
+        ensureOwnerAndPending(commission, advertiserId);
+        commission.setStatus(CommissionStatus.VALIDEE);
+        return response(commission);
+    }
+
+    @Transactional
+    public CommissionResponse refuse(Long commissionId, Long advertiserId, String reason) {
+        Commission commission = repository.findByIdForUpdate(commissionId)
+                .orElseThrow(() -> new ResourcesNotFoundException("Commission not found"));
+        ensureOwnerAndPending(commission, advertiserId);
+        offerApi.releaseBudget(commission.getCampaignId(), commission.getAmount());
+        commission.setStatus(CommissionStatus.REFUSEE);
+        commission.setRefusalReason(reason.trim());
+        return response(commission);
+    }
+
+    private void ensureOwnerAndPending(Commission commission, Long advertiserId) {
+        if (!commission.getAdvertiserId().equals(advertiserId)) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "You can only review commissions for your campaigns");
+        }
+        if (commission.getStatus() != CommissionStatus.EN_ATTENTE) {
+            throw new BusinessRuleException("Commission has already been reviewed");
+        }
     }
 }
