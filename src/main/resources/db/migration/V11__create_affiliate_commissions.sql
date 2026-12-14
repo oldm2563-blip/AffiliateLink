@@ -1,0 +1,21 @@
+CREATE TABLE affiliate_commissions (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    click_id BIGINT NOT NULL,
+    conversion_id BIGINT NULL,
+    campaign_id BIGINT NOT NULL,
+    advertiser_id BIGINT NOT NULL,
+    publisher_id BIGINT NOT NULL,
+    source_type VARCHAR(20) NOT NULL,
+    source_id BIGINT NOT NULL,
+    amount DECIMAL(12,2) NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    refusal_reason VARCHAR(500) NULL,
+    created_at DATETIME(6) NOT NULL,
+    CONSTRAINT pk_affiliate_commissions PRIMARY KEY (id),
+    CONSTRAINT uk_commission_source UNIQUE (source_type, source_id),
+    CONSTRAINT uk_commission_conversion UNIQUE (conversion_id),
+    CONSTRAINT fk_commission_click FOREIGN KEY (click_id) REFERENCES affiliate_clicks (id),
+    CONSTRAINT fk_commission_conversion FOREIGN KEY (conversion_id) REFERENCES affiliate_conversions (id),
+    INDEX idx_commission_campaign_status (campaign_id, status),
+    INDEX idx_commission_advertiser (advertiser_id)
+);

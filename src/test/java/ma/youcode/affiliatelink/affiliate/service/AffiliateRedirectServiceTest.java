@@ -38,13 +38,15 @@ class AffiliateRedirectServiceTest {
     private AffiliateClickRepository clickRepository;
     @Mock
     private OfferApi offerApi;
+    @Mock
+    private CommissionService commissionService;
 
     private AffiliateRedirectService service;
     private Participation participation;
 
     @BeforeEach
     void setUp() {
-        service = new AffiliateRedirectService(participationRepository, clickRepository, offerApi);
+        service = new AffiliateRedirectService(participationRepository, clickRepository, offerApi, commissionService);
         participation = new Participation();
         participation.setId(12L);
         participation.setCampaignId(31L);

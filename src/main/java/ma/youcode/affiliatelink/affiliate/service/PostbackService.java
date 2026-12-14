@@ -5,6 +5,7 @@ import ma.youcode.affiliatelink.affiliate.dto.PostbackRequest;
 import ma.youcode.affiliatelink.affiliate.dto.PostbackResponse;
 import ma.youcode.affiliatelink.affiliate.entity.AffiliateClick;
 import ma.youcode.affiliatelink.affiliate.entity.Conversion;
+import ma.youcode.affiliatelink.affiliate.dto.CommissionResponse;
 import ma.youcode.affiliatelink.affiliate.enums.ConversionType;
 import ma.youcode.affiliatelink.affiliate.repository.AffiliateClickRepository;
 import ma.youcode.affiliatelink.affiliate.repository.ConversionRepository;
@@ -24,6 +25,7 @@ public class PostbackService {
     private final ConversionRepository conversionRepository;
     private final AffiliateClickRepository clickRepository;
     private final OfferApi offerApi;
+    private final CommissionService commissionService;
 
     @Transactional
     public PostbackResponse declare(Long advertiserId, PostbackRequest request) {
@@ -31,7 +33,11 @@ public class PostbackService {
         var previous = conversionRepository.findByAdvertiserIdAndOrderNumber(
                 advertiserId, request.orderNumber());
         if (previous.isPresent()) {
-            return new PostbackResponse(previous.get().getId(), false);
+            Conversion conversion = previous.get();
+            CommissionResponse commission = commissionService.findForConversion(conversion.getId());
+            return new PostbackResponse(conversion.getId(), false,
+                    commission == null ? null : commission.id(), commission == null ? null : commission.amount(),
+                    commission == null ? null : commission.status(), null);
         }
 
         AffiliateClick click = clickRepository.findByClickId(request.clickId())
@@ -64,7 +70,10 @@ public class PostbackService {
         conversion.setAdvertiserId(advertiserId);
         conversion.setOrderNumber(request.orderNumber());
         conversion.setConversionType(request.conversionType());
+        conversion.setSaleAmount(request.saleAmount());
         conversion = conversionRepository.save(conversion);
-        return new PostbackResponse(conversion.getId(), true);
+        CommissionResponse commission = commissionService.createForConversion(conversion, campaign);
+        return new PostbackResponse(conversion.getId(), true, commission.id(), commission.amount(),
+                commission.status(), commissionService.remainingBudget(campaign.id()));
     }
 }

@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import ma.youcode.affiliatelink.affiliate.dto.AffiliateRedirectResult;
 import ma.youcode.affiliatelink.affiliate.entity.AffiliateClick;
 import ma.youcode.affiliatelink.affiliate.entity.Participation;
+import ma.youcode.affiliatelink.affiliate.dto.CommissionResponse;
 import ma.youcode.affiliatelink.affiliate.repository.AffiliateClickRepository;
 import ma.youcode.affiliatelink.affiliate.repository.ParticipationRepository;
 import ma.youcode.affiliatelink.common.exceptions.ResourcesNotFoundException;
@@ -23,6 +24,7 @@ public class AffiliateRedirectService {
     private final ParticipationRepository participationRepository;
     private final AffiliateClickRepository clickRepository;
     private final OfferApi offerApi;
+    private final CommissionService commissionService;
 
     @Transactional
     public AffiliateRedirectResult recordClickAndGetDestination(
@@ -47,8 +49,10 @@ public class AffiliateRedirectService {
         click.setBillable(billable);
         click.setClickedAt(now);
         click = clickRepository.save(click);
-
-        return new AffiliateRedirectResult(campaign.landingUrl(), click.getClickId(), billable);
+        CommissionResponse commission = commissionService.createForClick(click, campaign);
+        return new AffiliateRedirectResult(campaign.landingUrl(), click.getClickId(), billable,
+                commission == null ? null : commission.id(), commission == null ? null : commission.amount(),
+                commission == null ? null : commission.status());
     }
 
     private String hashIp(String ip) {

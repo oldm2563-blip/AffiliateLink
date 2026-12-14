@@ -7,6 +7,7 @@ import lombok.Setter;
 import ma.youcode.affiliatelink.affiliate.enums.ConversionType;
 
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "affiliate_conversions",
@@ -36,6 +37,9 @@ public class Conversion {
     @Enumerated(EnumType.STRING)
     @Column(name = "conversion_type", nullable = false, length = 20)
     private ConversionType conversionType;
+
+    @Column(name = "sale_amount", precision = 12, scale = 2)
+    private BigDecimal saleAmount;
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;

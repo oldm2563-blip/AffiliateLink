@@ -1,0 +1,2 @@
+ALTER TABLE campaigns
+    ADD COLUMN reserved_budget DECIMAL(12,2) NOT NULL DEFAULT 0.00;

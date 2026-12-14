@@ -35,6 +35,9 @@ public class Campaign {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal budget;
 
+    @Column(name = "reserved_budget", nullable = false, precision = 12, scale = 2)
+    private BigDecimal reservedBudget = BigDecimal.ZERO;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "payout_model", nullable = false, length = 30)
     private PayoutModel payoutModel;

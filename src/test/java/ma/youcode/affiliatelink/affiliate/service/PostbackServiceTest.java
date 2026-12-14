@@ -1,6 +1,8 @@
 package ma.youcode.affiliatelink.affiliate.service;
 
 import ma.youcode.affiliatelink.affiliate.dto.PostbackRequest;
+import ma.youcode.affiliatelink.affiliate.dto.CommissionResponse;
+import ma.youcode.affiliatelink.affiliate.enums.CommissionStatus;
 import ma.youcode.affiliatelink.affiliate.entity.AffiliateClick;
 import ma.youcode.affiliatelink.affiliate.entity.Conversion;
 import ma.youcode.affiliatelink.affiliate.entity.Participation;
@@ -44,13 +46,15 @@ class PostbackServiceTest {
     private AffiliateClickRepository clickRepository;
     @Mock
     private OfferApi offerApi;
+    @Mock
+    private CommissionService commissionService;
 
     private PostbackService service;
     private AffiliateClick click;
 
     @BeforeEach
     void setUp() {
-        service = new PostbackService(conversionRepository, clickRepository, offerApi);
+        service = new PostbackService(conversionRepository, clickRepository, offerApi, commissionService);
         Participation participation = new Participation();
         participation.setId(12L);
         participation.setCampaignId(CAMPAIGN_ID);
@@ -70,6 +74,10 @@ class PostbackServiceTest {
             conversion.setId(73L);
             return conversion;
         });
+        when(commissionService.createForConversion(any(Conversion.class), any(CampaignInfo.class)))
+                .thenReturn(new CommissionResponse(91L, CAMPAIGN_ID, 52L, 73L,
+                        BigDecimal.valueOf(50), CommissionStatus.EN_ATTENTE));
+        when(commissionService.remainingBudget(CAMPAIGN_ID)).thenReturn(BigDecimal.valueOf(950));
 
         var response = service.declare(ADVERTISER_ID, request);
 
@@ -150,6 +158,9 @@ class PostbackServiceTest {
         PostbackRequest request = request("LEAD-1001", ConversionType.SIGNUP);
         stubNewPostback(request, campaign(ADVERTISER_ID, "CPL"));
         when(conversionRepository.save(any(Conversion.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(commissionService.createForConversion(any(Conversion.class), any(CampaignInfo.class)))
+                .thenReturn(new CommissionResponse(91L, CAMPAIGN_ID, 52L, 73L,
+                        BigDecimal.valueOf(50), CommissionStatus.EN_ATTENTE));
 
         var response = service.declare(ADVERTISER_ID, request);
 
