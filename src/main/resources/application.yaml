@@ -42,3 +42,7 @@ logging:
     name: logs/affiliatelink.log
   level:
     ma.youcode.affiliatelink: DEBUG
+
+affiliate:
+  postback:
+    rate-limit-per-minute: ${AFFILIATE_POSTBACK_RATE_LIMIT_PER_MINUTE:5}
