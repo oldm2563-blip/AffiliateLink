@@ -1,5 +1,5 @@
 @ApplicationModule(allowedDependencies = {
-        "profile", "profile::enums", "offre", "common::exceptions", "security"
+        "profile", "profile::enums", "offre", "common::exceptions", "common::events", "security"
 })
 package ma.youcode.affiliatelink.affiliate;
 

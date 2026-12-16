@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import ma.youcode.affiliatelink.common.exceptions.BusinessRuleException;
 import ma.youcode.affiliatelink.common.exceptions.ResourcesNotFoundException;
 import ma.youcode.affiliatelink.common.exceptions.ValidationException;
+import ma.youcode.affiliatelink.common.events.CampaignUnavailable;
 import ma.youcode.affiliatelink.offre.dto.CampaignMapper;
 import ma.youcode.affiliatelink.offre.dto.CampaignResponseDTO;
 import ma.youcode.affiliatelink.offre.dto.CreateCampaignRequestDTO;
@@ -20,6 +21,7 @@ import ma.youcode.affiliatelink.security.CurrentUser;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -36,6 +38,7 @@ public class CampaignService {
     private final OffreRepository offreRepository;
     private final ProfileApi profileApi;
     private final CampaignMapper campaignMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public CampaignResponseDTO createCampaign(
@@ -129,6 +132,9 @@ public class CampaignService {
         }
 
         campaignRepository.save(campaign);
+        if (previous == CampaignStatus.ACTIVE && newStatus != CampaignStatus.ACTIVE) {
+            publishUnavailable(campaign);
+        }
 
         log.info("Campaign {} status changed: {} -> {} by user {}",
                 campaignId, previous, newStatus, user.accountId());
@@ -157,10 +163,16 @@ public class CampaignService {
                 .filter(other -> !other.getId().equals(activated.getId()))
                 .forEach(other -> {
                     other.pause();
+                    publishUnavailable(other);
 
                     log.info(
                             "Campaign {} paused: campaign {} activated on the same offer",
                             other.getId(), activated.getId());
                 });
+    }
+
+    private void publishUnavailable(Campaign campaign) {
+        eventPublisher.publishEvent(new CampaignUnavailable(
+                campaign.getId(), campaign.getStatus().name()));
     }
 }

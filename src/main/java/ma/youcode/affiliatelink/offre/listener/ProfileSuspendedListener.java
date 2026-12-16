@@ -6,8 +6,10 @@ import ma.youcode.affiliatelink.offre.entities.Campaign;
 import ma.youcode.affiliatelink.offre.enums.CampaignStatus;
 import ma.youcode.affiliatelink.offre.notification.PublisherNotifier;
 import ma.youcode.affiliatelink.offre.repository.CampaignRepository;
+import ma.youcode.affiliatelink.common.events.CampaignUnavailable;
 import ma.youcode.affiliatelink.profile.ProfileApi;
 import ma.youcode.affiliatelink.profile.event.ProfileSuspended;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
@@ -22,6 +24,7 @@ class ProfileSuspendedListener {
     private final CampaignRepository campaignRepository;
     private final ProfileApi profileApi;
     private final PublisherNotifier publisherNotifier;
+    private final ApplicationEventPublisher eventPublisher;
 
     @ApplicationModuleListener
     void on(ProfileSuspended event) {
@@ -39,6 +42,8 @@ class ProfileSuspendedListener {
 
         active.forEach(Campaign::pause);
         campaignRepository.saveAll(active);
+        active.forEach(campaign -> eventPublisher.publishEvent(
+                new CampaignUnavailable(campaign.getId(), CampaignStatus.PAUSED.name())));
         log.info("{} campaign(s) paused for suspended advertiser {}", active.size(), profileId);
 
         publisherNotifier.notifyStopSharing(profileApi.findActivePublisherEmails());

@@ -7,7 +7,7 @@ import ma.youcode.affiliatelink.affiliate.entity.Commission;
 import ma.youcode.affiliatelink.affiliate.entity.Conversion;
 import ma.youcode.affiliatelink.affiliate.enums.CommissionSourceType;
 import ma.youcode.affiliatelink.affiliate.enums.CommissionStatus;
-import ma.youcode.affiliatelink.affiliate.event.CampaignBudgetExhausted;
+import ma.youcode.affiliatelink.common.events.BudgetEpuise;
 import ma.youcode.affiliatelink.affiliate.repository.CommissionRepository;
 import ma.youcode.affiliatelink.common.exceptions.BusinessRuleException;
 import ma.youcode.affiliatelink.common.exceptions.ResourcesNotFoundException;
@@ -86,7 +86,7 @@ public class CommissionService {
         commission.setStatus(CommissionStatus.EN_ATTENTE);
         Commission saved = repository.save(commission);
         if (reservation.exhausted()) {
-            events.publishEvent(new CampaignBudgetExhausted(campaign.id(), reservation.remainingBudget()));
+            events.publishEvent(new BudgetEpuise(campaign.id(), reservation.remainingBudget()));
         }
         return response(saved);
     }

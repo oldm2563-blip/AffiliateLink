@@ -32,6 +32,9 @@ public class AffiliateRedirectService {
         Participation participation = participationRepository
                 .findByAffiliateCode(affiliateCode)
                 .orElseThrow(() -> new ResourcesNotFoundException("Affiliate link not found"));
+        if (!participation.isActive()) {
+            throw new ResourcesNotFoundException("Affiliate link is no longer active");
+        }
 
         CampaignInfo campaign = offerApi.getCampaign(participation.getCampaignId())
                 .filter(info -> "ACTIVE".equals(info.status()))

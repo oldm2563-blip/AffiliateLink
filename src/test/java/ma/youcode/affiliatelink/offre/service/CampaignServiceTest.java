@@ -4,6 +4,7 @@ package ma.youcode.affiliatelink.offre.service;
 import ma.youcode.affiliatelink.common.exceptions.BusinessRuleException;
 import ma.youcode.affiliatelink.common.exceptions.ResourcesNotFoundException;
 import ma.youcode.affiliatelink.common.exceptions.ValidationException;
+import ma.youcode.affiliatelink.common.events.CampaignUnavailable;
 import ma.youcode.affiliatelink.offre.dto.CampaignMapper;
 import ma.youcode.affiliatelink.offre.dto.CampaignResponseDTO;
 import ma.youcode.affiliatelink.offre.dto.CreateCampaignRequestDTO;
@@ -22,6 +23,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -49,6 +51,9 @@ class CampaignServiceTest {
 
     @Mock
     private CampaignMapper campaignMapper;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private CampaignService campaignService;
@@ -206,6 +211,18 @@ class CampaignServiceTest {
 
         assertThat(toActivate.getStatus()).isEqualTo(CampaignStatus.ACTIVE);
         assertThat(alreadyActive.getStatus()).isEqualTo(CampaignStatus.PAUSED);
+        verify(eventPublisher).publishEvent(new CampaignUnavailable(2L, "PAUSED"));
+    }
+
+    @Test
+    void updateStatus_toPausedPublishesCampaignUnavailable() {
+        Campaign active = campaign(1L, offre());
+        active.activate(LocalDate.now());
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(active));
+
+        campaignService.updateCampaignStatus(1L, CampaignStatus.PAUSED, advertiserUser());
+
+        verify(eventPublisher).publishEvent(new CampaignUnavailable(1L, "PAUSED"));
     }
 
     @Test

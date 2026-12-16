@@ -119,6 +119,20 @@ class AffiliateRedirectServiceTest {
         verify(clickRepository, org.mockito.Mockito.never()).save(any(AffiliateClick.class));
     }
 
+    @Test
+    void rejectsParticipationsDisabledByUnavailableCampaignEvents() {
+        participation.setActive(false);
+        when(participationRepository.findByAffiliateCode("affiliate-code"))
+                .thenReturn(Optional.of(participation));
+
+        assertThatThrownBy(() -> service.recordClickAndGetDestination("affiliate-code", "203.0.113.7"))
+                .isInstanceOf(ResourcesNotFoundException.class)
+                .hasMessageContaining("no longer active");
+
+        verify(offerApi, org.mockito.Mockito.never()).getCampaign(any());
+        verify(clickRepository, org.mockito.Mockito.never()).save(any(AffiliateClick.class));
+    }
+
     private CampaignInfo activeCampaign() {
         return new CampaignInfo(31L, 8L, 42L, "Summer", LocalDate.now(), LocalDate.now().plusDays(10),
                 BigDecimal.valueOf(100), "CPC", BigDecimal.valueOf(4), "ACTIVE",

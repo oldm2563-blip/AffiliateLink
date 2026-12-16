@@ -39,6 +39,9 @@ public class Participation {
     @Column(name = "affiliate_code", nullable = false, length = 36)
     private String affiliateCode;
 
+    @Column(nullable = false)
+    private boolean active = true;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
