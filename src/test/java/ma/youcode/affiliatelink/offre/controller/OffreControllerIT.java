@@ -5,6 +5,7 @@ import ma.youcode.affiliatelink.common.exceptions.ResourcesNotFoundException;
 import ma.youcode.affiliatelink.offre.dto.OffreResponseDTO;
 import ma.youcode.affiliatelink.offre.service.CampaignService;
 import ma.youcode.affiliatelink.offre.service.OffreService;
+import ma.youcode.affiliatelink.affiliate.service.AdvertiserPostbackRateLimiter;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -34,6 +35,9 @@ class OffreControllerIT {
 
     @MockitoBean
     private CampaignService campaignService;
+
+    @MockitoBean
+    private AdvertiserPostbackRateLimiter rateLimiter;
 
     @Test
     void post_returns201_whenBodyIsValid() throws Exception {

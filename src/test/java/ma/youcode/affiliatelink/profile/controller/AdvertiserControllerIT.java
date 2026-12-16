@@ -5,6 +5,7 @@ import ma.youcode.affiliatelink.common.exceptions.ResourcesNotFoundException;
 import ma.youcode.affiliatelink.profile.dto.response.AdvertiserResponseDTO;
 import ma.youcode.affiliatelink.profile.enums.Status;
 import ma.youcode.affiliatelink.profile.service.AdvertiserService;
+import ma.youcode.affiliatelink.affiliate.service.AdvertiserPostbackRateLimiter;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -33,6 +34,9 @@ class AdvertiserControllerIT {
 
     @MockitoBean
     private AdvertiserService advertiserService;
+
+    @MockitoBean
+    private AdvertiserPostbackRateLimiter rateLimiter;
 
     @Test
     void post_returns201_whenBodyIsValid() throws Exception {

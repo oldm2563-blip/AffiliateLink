@@ -11,6 +11,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 
 @Slf4j
 @Component
@@ -20,7 +21,7 @@ class BudgetEpuiseListener {
     private final ApplicationEventPublisher eventPublisher;
 
     @ApplicationModuleListener
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     void on(BudgetEpuise event) {
         Campaign campaign = campaignRepository.findByIdForUpdate(event.campaignId()).orElse(null);
         if (campaign == null || campaign.getStatus() != CampaignStatus.ACTIVE) return;

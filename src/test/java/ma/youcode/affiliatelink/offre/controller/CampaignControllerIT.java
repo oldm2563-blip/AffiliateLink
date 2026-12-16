@@ -8,6 +8,7 @@ import ma.youcode.affiliatelink.offre.dto.CreateCampaignRequestDTO;
 import ma.youcode.affiliatelink.offre.enums.CampaignStatus;
 import ma.youcode.affiliatelink.offre.service.CampaignService;
 import ma.youcode.affiliatelink.offre.service.OffreService;
+import ma.youcode.affiliatelink.affiliate.service.AdvertiserPostbackRateLimiter;
 import ma.youcode.affiliatelink.security.CurrentUser;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +45,9 @@ class CampaignControllerIT {
 
     @MockitoBean
     private OffreService offreService;
+
+    @MockitoBean
+    private AdvertiserPostbackRateLimiter rateLimiter;
 
     private CurrentUser advertiserUser() {
         return new CurrentUser(100L, 1L, "ADVERTISER");

@@ -4,6 +4,7 @@ import ma.youcode.affiliatelink.common.exceptions.ResourcesNotFoundException;
 import ma.youcode.affiliatelink.profile.dto.response.ProfileStatusResponseDTO;
 import ma.youcode.affiliatelink.profile.enums.Status;
 import ma.youcode.affiliatelink.profile.service.ProfileService;
+import ma.youcode.affiliatelink.affiliate.service.AdvertiserPostbackRateLimiter;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -26,6 +27,9 @@ class AdminProfileControllerIT {
 
     @MockitoBean
     private ProfileService profileService;
+
+    @MockitoBean
+    private AdvertiserPostbackRateLimiter rateLimiter;
 
     // No 201 / 409 on this controller: it only updates a status (200 on success).
 
