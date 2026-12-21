@@ -1,7 +1,7 @@
 package ma.youcode.affiliatelink.affiliate.service;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.annotation.Autowired;
+import ma.youcode.affiliatelink.common.config.AffiliateBusinessProperties;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -18,8 +18,11 @@ public class AdvertiserPostbackRateLimiter {
     private final ConcurrentMap<Long, Window> windows = new ConcurrentHashMap<>();
 
     @Autowired
-    public AdvertiserPostbackRateLimiter(
-            @Value("${affiliate.postback.rate-limit-per-minute:5}") int limitPerMinute) {
+    public AdvertiserPostbackRateLimiter(AffiliateBusinessProperties properties) {
+        this(properties.postbacksPerMinute(), Clock.systemUTC());
+    }
+
+    public AdvertiserPostbackRateLimiter(int limitPerMinute) {
         this(limitPerMinute, Clock.systemUTC());
     }
 

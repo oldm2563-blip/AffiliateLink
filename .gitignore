@@ -29,6 +29,9 @@ build/
 !**/src/main/**/build/
 !**/src/test/**/build/
 logs/
+.env
+.env.*
+!.env.example
 
 ### VS Code ###
 .vscode/

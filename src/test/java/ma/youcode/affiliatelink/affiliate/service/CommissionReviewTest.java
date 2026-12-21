@@ -22,7 +22,9 @@ class CommissionReviewTest {
     private final CommissionRepository repository = mock(CommissionRepository.class);
     private final OfferApi offerApi = mock(OfferApi.class);
     private final CommissionService service = new CommissionService(repository, offerApi,
-            mock(ApplicationEventPublisher.class));
+            mock(ApplicationEventPublisher.class),
+            new ma.youcode.affiliatelink.common.observability.AffiliateMetrics(
+                    new io.micrometer.core.instrument.simple.SimpleMeterRegistry()));
     private Commission commission;
 
     @BeforeEach

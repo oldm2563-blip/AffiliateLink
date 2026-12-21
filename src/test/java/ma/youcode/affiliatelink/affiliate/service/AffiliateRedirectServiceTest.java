@@ -6,6 +6,7 @@ import ma.youcode.affiliatelink.affiliate.entity.Participation;
 import ma.youcode.affiliatelink.affiliate.repository.AffiliateClickRepository;
 import ma.youcode.affiliatelink.affiliate.repository.ParticipationRepository;
 import ma.youcode.affiliatelink.common.exceptions.ResourcesNotFoundException;
+import ma.youcode.affiliatelink.common.config.AffiliateBusinessProperties;
 import ma.youcode.affiliatelink.offre.CampaignInfo;
 import ma.youcode.affiliatelink.offre.OfferApi;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -46,7 +48,10 @@ class AffiliateRedirectServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AffiliateRedirectService(participationRepository, clickRepository, offerApi, commissionService);
+        service = new AffiliateRedirectService(participationRepository, clickRepository, offerApi, commissionService,
+                new AffiliateBusinessProperties(Duration.ofDays(30), Duration.ofMinutes(10), 5),
+                new ma.youcode.affiliatelink.common.observability.AffiliateMetrics(
+                        new io.micrometer.core.instrument.simple.SimpleMeterRegistry()));
         participation = new Participation();
         participation.setId(12L);
         participation.setCampaignId(31L);

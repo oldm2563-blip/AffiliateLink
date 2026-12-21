@@ -1,0 +1,14 @@
+spring:
+  config:
+    activate:
+      on-profile: dev
+    import: optional:file:.env[.properties]
+
+logging:
+  level:
+    ma.youcode.affiliatelink: DEBUG
+
+management:
+  tracing:
+    sampling:
+      probability: 1.0

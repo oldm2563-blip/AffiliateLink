@@ -9,8 +9,14 @@ import ma.youcode.affiliatelink.affiliate.entity.Participation;
 import ma.youcode.affiliatelink.affiliate.enums.ConversionType;
 import ma.youcode.affiliatelink.affiliate.repository.AffiliateClickRepository;
 import ma.youcode.affiliatelink.affiliate.repository.ConversionRepository;
+import ma.youcode.affiliatelink.common.exceptions.BudgetEpuiseException;
 import ma.youcode.affiliatelink.common.exceptions.BusinessRuleException;
 import ma.youcode.affiliatelink.common.exceptions.ResourcesNotFoundException;
+import ma.youcode.affiliatelink.common.config.AffiliateBusinessProperties;
+import ma.youcode.affiliatelink.affiliate.observability.PostbackObservations;
+import ma.youcode.affiliatelink.common.observability.AffiliateMetrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.micrometer.observation.ObservationRegistry;
 import ma.youcode.affiliatelink.offre.CampaignInfo;
 import ma.youcode.affiliatelink.offre.OfferApi;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,6 +30,7 @@ import org.springframework.security.access.AccessDeniedException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Duration;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,11 +57,16 @@ class PostbackServiceTest {
     private CommissionService commissionService;
 
     private PostbackService service;
+    private SimpleMeterRegistry registry;
     private AffiliateClick click;
 
     @BeforeEach
     void setUp() {
-        service = new PostbackService(conversionRepository, clickRepository, offerApi, commissionService);
+        registry = new SimpleMeterRegistry();
+        service = new PostbackService(conversionRepository, clickRepository, offerApi, commissionService,
+                new AffiliateBusinessProperties(Duration.ofDays(30), Duration.ofMinutes(10), 5),
+                new AffiliateMetrics(registry),
+                new PostbackObservations(ObservationRegistry.create()));
         Participation participation = new Participation();
         participation.setId(12L);
         participation.setCampaignId(CAMPAIGN_ID);
@@ -90,6 +102,7 @@ class PostbackServiceTest {
         assertThat(saved.getConversionType()).isEqualTo(ConversionType.SALE);
         assertThat(response.created()).isTrue();
         assertThat(response.conversionId()).isEqualTo(73L);
+        assertPostbackMetric("accepte", "AUCUNE");
     }
 
     @Test
@@ -106,6 +119,7 @@ class PostbackServiceTest {
         assertThat(response.conversionId()).isEqualTo(73L);
         verify(clickRepository, never()).findByClickId(any());
         verify(conversionRepository, never()).save(any());
+        assertPostbackMetric("doublon", "AUCUNE");
     }
 
     @Test
@@ -118,6 +132,7 @@ class PostbackServiceTest {
         assertThatThrownBy(() -> service.declare(ADVERTISER_ID, request))
                 .isInstanceOf(ResourcesNotFoundException.class);
         verify(conversionRepository, never()).save(any());
+        assertPostbackMetric("refuse", "CLIC_INCONNU");
     }
 
     @Test
@@ -128,6 +143,7 @@ class PostbackServiceTest {
         assertThatThrownBy(() -> service.declare(ADVERTISER_ID, request))
                 .isInstanceOf(AccessDeniedException.class);
         verify(conversionRepository, never()).save(any());
+        assertPostbackMetric("refuse", "AUTRE_MARQUE");
     }
 
     @Test
@@ -140,6 +156,7 @@ class PostbackServiceTest {
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessageContaining("Attribution window");
         verify(conversionRepository, never()).save(any());
+        assertPostbackMetric("refuse", "FENETRE_DEPASSEE");
     }
 
     @Test
@@ -151,6 +168,7 @@ class PostbackServiceTest {
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessageContaining("does not match");
         verify(conversionRepository, never()).save(any());
+        assertPostbackMetric("refuse", "TYPE_INCOMPATIBLE");
     }
 
     @Test
@@ -166,6 +184,26 @@ class PostbackServiceTest {
 
         assertThat(response.created()).isTrue();
         verify(conversionRepository).save(any(Conversion.class));
+    }
+
+    @Test
+    void refusesWhenTheCampaignBudgetIsExhausted() {
+        PostbackRequest request = request("CMD-2001", ConversionType.SALE);
+        stubNewPostback(request, campaign(ADVERTISER_ID, "CPA_FIXED"));
+        when(conversionRepository.save(any(Conversion.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(commissionService.createForConversion(any(Conversion.class), any(CampaignInfo.class)))
+                .thenThrow(new BudgetEpuiseException("Campaign budget is insufficient"));
+
+        assertThatThrownBy(() -> service.declare(ADVERTISER_ID, request))
+                .isInstanceOf(BusinessRuleException.class);
+        assertPostbackMetric("refuse", "BUDGET_EPUISE");
+    }
+
+    private void assertPostbackMetric(String resultat, String raison) {
+        var timer = registry.get("affiliate.postbacks").tags("resultat", resultat, "raison", raison).timer();
+        assertThat(timer.count()).isEqualTo(1);
+        assertThat(timer.getId().getTags()).extracting(io.micrometer.core.instrument.Tag::getKey)
+                .containsExactlyInAnyOrder("resultat", "raison");
     }
 
     private void stubNewPostback(PostbackRequest request, CampaignInfo campaign) {

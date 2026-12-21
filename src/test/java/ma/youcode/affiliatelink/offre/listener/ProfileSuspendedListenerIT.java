@@ -1,6 +1,7 @@
 package ma.youcode.affiliatelink.offre.listener;
 
 import ma.youcode.affiliatelink.AbstractMySqlIT;
+import ma.youcode.affiliatelink.common.observability.AffiliateMetrics;
 import ma.youcode.affiliatelink.offre.entities.Campaign;
 import ma.youcode.affiliatelink.offre.entities.Offre;
 import ma.youcode.affiliatelink.offre.enums.CampaignStatus;
@@ -53,6 +54,8 @@ class ProfileSuspendedListenerIT extends AbstractMySqlIT {
     private ProfileApi profileApi;
     @MockitoBean
     private PublisherNotifier publisherNotifier;
+    @MockitoBean
+    private AffiliateMetrics affiliateMetrics;
 
     @AfterEach
     void cleanUp() {

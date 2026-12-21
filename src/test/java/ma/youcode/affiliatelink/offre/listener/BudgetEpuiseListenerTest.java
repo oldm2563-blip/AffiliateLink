@@ -2,6 +2,8 @@ package ma.youcode.affiliatelink.offre.listener;
 
 import ma.youcode.affiliatelink.common.events.BudgetEpuise;
 import ma.youcode.affiliatelink.common.events.CampaignUnavailable;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import ma.youcode.affiliatelink.common.observability.AffiliateMetrics;
 import ma.youcode.affiliatelink.offre.entities.Campaign;
 import ma.youcode.affiliatelink.offre.enums.CampaignStatus;
 import ma.youcode.affiliatelink.offre.repository.CampaignRepository;
@@ -19,7 +21,8 @@ class BudgetEpuiseListenerTest {
     void exhaustedActiveCampaignIsPausedAndSignalsItsUnavailableState() {
         CampaignRepository repository = mock(CampaignRepository.class);
         ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
-        BudgetEpuiseListener listener = new BudgetEpuiseListener(repository, eventPublisher);
+        BudgetEpuiseListener listener = new BudgetEpuiseListener(repository, eventPublisher,
+                new AffiliateMetrics(new SimpleMeterRegistry()));
         Campaign campaign = new Campaign();
         campaign.setId(31L);
         campaign.setStartDate(LocalDate.now());
@@ -38,7 +41,8 @@ class BudgetEpuiseListenerTest {
     void doesNotChangeCampaignThatIsAlreadyPaused() {
         CampaignRepository repository = mock(CampaignRepository.class);
         ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
-        BudgetEpuiseListener listener = new BudgetEpuiseListener(repository, eventPublisher);
+        BudgetEpuiseListener listener = new BudgetEpuiseListener(repository, eventPublisher,
+                new AffiliateMetrics(new SimpleMeterRegistry()));
         Campaign campaign = new Campaign();
         campaign.setStartDate(LocalDate.now());
         campaign.setEndDate(LocalDate.now().plusDays(5));

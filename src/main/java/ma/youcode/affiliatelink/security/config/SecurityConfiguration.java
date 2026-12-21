@@ -1,6 +1,7 @@
 package ma.youcode.affiliatelink.security.config;
 
 import ma.youcode.affiliatelink.security.CurrentUser;
+import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
@@ -27,6 +28,9 @@ public class SecurityConfiguration {
         http.csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // Actuator: health (with liveness/readiness) and info are public, the rest is ADMIN only.
+                        .requestMatchers(EndpointRequest.to("health", "info")).permitAll()
+                        .requestMatchers(EndpointRequest.toAnyEndpoint()).hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST,
                                 "/api/auth/register/advertiser",
                                 "/api/auth/register/publisher",

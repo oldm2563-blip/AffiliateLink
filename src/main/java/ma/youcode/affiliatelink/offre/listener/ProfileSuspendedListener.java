@@ -7,6 +7,8 @@ import ma.youcode.affiliatelink.offre.enums.CampaignStatus;
 import ma.youcode.affiliatelink.offre.notification.PublisherNotifier;
 import ma.youcode.affiliatelink.offre.repository.CampaignRepository;
 import ma.youcode.affiliatelink.common.events.CampaignUnavailable;
+import ma.youcode.affiliatelink.common.observability.AffiliateMetrics;
+import ma.youcode.affiliatelink.common.observability.AffiliateMetrics.CausePause;
 import ma.youcode.affiliatelink.profile.ProfileApi;
 import ma.youcode.affiliatelink.profile.event.ProfileSuspended;
 import org.springframework.context.ApplicationEventPublisher;
@@ -25,6 +27,7 @@ class ProfileSuspendedListener {
     private final ProfileApi profileApi;
     private final PublisherNotifier publisherNotifier;
     private final ApplicationEventPublisher eventPublisher;
+    private final AffiliateMetrics metrics;
 
     @ApplicationModuleListener
     void on(ProfileSuspended event) {
@@ -42,6 +45,7 @@ class ProfileSuspendedListener {
 
         active.forEach(Campaign::pause);
         campaignRepository.saveAll(active);
+        metrics.pauses(CausePause.ADVERTISER_SUSPENDU, active.size());
         active.forEach(campaign -> eventPublisher.publishEvent(
                 new CampaignUnavailable(campaign.getId(), CampaignStatus.PAUSED.name())));
         log.info("{} campaign(s) paused for suspended advertiser {}", active.size(), profileId);

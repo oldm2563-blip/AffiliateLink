@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import ma.youcode.affiliatelink.common.events.BudgetEpuise;
 import ma.youcode.affiliatelink.common.events.CampaignUnavailable;
+import ma.youcode.affiliatelink.common.observability.AffiliateMetrics;
+import ma.youcode.affiliatelink.common.observability.AffiliateMetrics.CausePause;
 import ma.youcode.affiliatelink.offre.entities.Campaign;
 import ma.youcode.affiliatelink.offre.enums.CampaignStatus;
 import ma.youcode.affiliatelink.offre.repository.CampaignRepository;
@@ -19,6 +21,7 @@ import org.springframework.transaction.annotation.Propagation;
 class BudgetEpuiseListener {
     private final CampaignRepository campaignRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final AffiliateMetrics metrics;
 
     @ApplicationModuleListener
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -28,6 +31,7 @@ class BudgetEpuiseListener {
 
         campaign.pause();
         campaignRepository.save(campaign);
+        metrics.pauses(CausePause.BUDGET_EPUISE, 1);
         eventPublisher.publishEvent(new CampaignUnavailable(campaign.getId(), CampaignStatus.PAUSED.name()));
         log.info("Campaign {} paused after budget exhaustion; remaining {}",
                 campaign.getId(), event.remainingBudget());

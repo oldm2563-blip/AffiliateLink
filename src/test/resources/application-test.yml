@@ -1,4 +1,15 @@
 jwt:
-  secret: 6/m5qmttJ5+aFbQFYPfotl2WUN99tp0JUSWKpdYXkYk=
+  secret: affiliate-link-test-signing-key-not-for-production
   access-token-minutes: 15
   refresh-token-days: 7
+management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  tracing:
+    sampling:
+      probability: 0.0
+  health:
+    mail:
+      enabled: false

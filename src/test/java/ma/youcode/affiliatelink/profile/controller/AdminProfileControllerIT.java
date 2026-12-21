@@ -31,6 +31,9 @@ class AdminProfileControllerIT {
     @MockitoBean
     private AdvertiserPostbackRateLimiter rateLimiter;
 
+    @MockitoBean
+    private ma.youcode.affiliatelink.common.observability.AffiliateMetrics affiliateMetrics;
+
     // No 201 / 409 on this controller: it only updates a status (200 on success).
 
     @Test

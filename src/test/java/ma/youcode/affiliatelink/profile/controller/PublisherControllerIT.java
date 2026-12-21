@@ -39,6 +39,9 @@ class PublisherControllerIT {
     @MockitoBean
     private AdvertiserPostbackRateLimiter rateLimiter;
 
+    @MockitoBean
+    private ma.youcode.affiliatelink.common.observability.AffiliateMetrics affiliateMetrics;
+
     @Test
     void post_returns201_whenBodyIsValid() throws Exception {
         // Given

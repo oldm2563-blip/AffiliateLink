@@ -1,6 +1,7 @@
 package ma.youcode.affiliatelink.offre;
 
 import lombok.RequiredArgsConstructor;
+import ma.youcode.affiliatelink.common.exceptions.BudgetEpuiseException;
 import ma.youcode.affiliatelink.common.exceptions.BusinessRuleException;
 import ma.youcode.affiliatelink.common.exceptions.ResourcesNotFoundException;
 import ma.youcode.affiliatelink.offre.dto.CampaignMapper;
@@ -41,7 +42,7 @@ class OfferApiImpl implements OfferApi {
         }
         BigDecimal remaining = campaign.getBudget().subtract(campaign.getReservedBudget());
         if (remaining.compareTo(amount) < 0) {
-            throw new BusinessRuleException("Campaign budget is insufficient");
+            throw new BudgetEpuiseException("Campaign budget is insufficient");
         }
         BigDecimal reserved = campaign.getReservedBudget().add(amount);
         campaign.setReservedBudget(reserved);

@@ -11,6 +11,8 @@ import ma.youcode.affiliatelink.common.events.BudgetEpuise;
 import ma.youcode.affiliatelink.affiliate.repository.CommissionRepository;
 import ma.youcode.affiliatelink.common.exceptions.BusinessRuleException;
 import ma.youcode.affiliatelink.common.exceptions.ResourcesNotFoundException;
+import ma.youcode.affiliatelink.common.observability.AffiliateMetrics;
+import ma.youcode.affiliatelink.common.observability.AffiliateMetrics.DecisionCommission;
 import ma.youcode.affiliatelink.offre.BudgetReservation;
 import ma.youcode.affiliatelink.offre.CampaignInfo;
 import ma.youcode.affiliatelink.offre.OfferApi;
@@ -27,6 +29,7 @@ public class CommissionService {
     private final CommissionRepository repository;
     private final OfferApi offerApi;
     private final ApplicationEventPublisher events;
+    private final AffiliateMetrics metrics;
 
     @Transactional
     public CommissionResponse createForClick(AffiliateClick click, CampaignInfo campaign) {
@@ -85,6 +88,7 @@ public class CommissionService {
         commission.setAmount(rounded);
         commission.setStatus(CommissionStatus.EN_ATTENTE);
         Commission saved = repository.save(commission);
+        metrics.commission(campaign.payoutModel());
         if (reservation.exhausted()) {
             events.publishEvent(new BudgetEpuise(campaign.id(), reservation.remainingBudget()));
         }
@@ -103,6 +107,7 @@ public class CommissionService {
                 .orElseThrow(() -> new ResourcesNotFoundException("Commission not found"));
         ensureOwnerAndPending(commission, advertiserId);
         commission.setStatus(CommissionStatus.VALIDEE);
+        metrics.decision(DecisionCommission.VALIDEE);
         return response(commission);
     }
 
@@ -114,6 +119,7 @@ public class CommissionService {
         offerApi.releaseBudget(commission.getCampaignId(), commission.getAmount());
         commission.setStatus(CommissionStatus.REFUSEE);
         commission.setRefusalReason(reason.trim());
+        metrics.decision(DecisionCommission.REFUSEE);
         return response(commission);
     }
 
