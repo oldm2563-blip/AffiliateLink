@@ -27,6 +27,8 @@ admin:
   password: ${ADMIN_PASSWORD:}
 
 affiliatelink:
+  # Key used to hash visitor IPs. Falls back to the JWT secret when IP_HASH_SECRET is not set.
+  ip-hash-secret: ${IP_HASH_SECRET:${jwt.secret}}
   business:
     attribution-window: ${AFFILIATE_ATTRIBUTION_WINDOW:30d}
     billable-click-interval: ${AFFILIATE_BILLABLE_CLICK_INTERVAL:10m}

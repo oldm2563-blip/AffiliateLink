@@ -39,7 +39,6 @@ public class SecurityConfiguration {
                                 "/api/auth/logout").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/publishers", "/api/advertisers").denyAll()
                         .requestMatchers(HttpMethod.GET,
-                                "/api/publishers/**", "/api/advertisers/**",
                                 "/api/offres", "/api/offres/**", "/api/campaigns",
                                 "/r/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
@@ -50,6 +49,10 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/affiliate/participations/**").hasRole("PUBLISHER")
                         .requestMatchers(HttpMethod.POST, "/api/affiliate/postbacks").hasRole("ADVERTISER")
                         .requestMatchers(HttpMethod.PATCH, "/api/affiliate/commissions/**").hasRole("ADVERTISER")
+                        .requestMatchers(HttpMethod.GET, "/api/publishers/me").hasRole("PUBLISHER")
+                        .requestMatchers(HttpMethod.GET, "/api/advertisers/me").hasRole("ADVERTISER")
+                        .requestMatchers(HttpMethod.GET, "/api/publishers/**", "/api/advertisers/**").hasRole("ADMIN")
+                        .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer.jwt(jwt -> jwt
                         .jwtAuthenticationConverter(jwtAuthenticationConverter())));

@@ -51,7 +51,8 @@ class AffiliateRedirectServiceTest {
         service = new AffiliateRedirectService(participationRepository, clickRepository, offerApi, commissionService,
                 new AffiliateBusinessProperties(Duration.ofDays(30), Duration.ofMinutes(10), 5),
                 new ma.youcode.affiliatelink.common.observability.AffiliateMetrics(
-                        new io.micrometer.core.instrument.simple.SimpleMeterRegistry()));
+                        new io.micrometer.core.instrument.simple.SimpleMeterRegistry()),
+                new VisitorIpHasher("test-ip-hash-secret"));
         participation = new Participation();
         participation.setId(12L);
         participation.setCampaignId(31L);
@@ -59,7 +60,7 @@ class AffiliateRedirectServiceTest {
     }
 
     private void stubValidClickFlow() {
-        when(participationRepository.findByAffiliateCode("affiliate-code"))
+        when(participationRepository.findByAffiliateCodeForUpdate("affiliate-code"))
                 .thenReturn(Optional.of(participation));
         when(offerApi.getCampaign(31L)).thenReturn(Optional.of(activeCampaign()));
         when(clickRepository.save(any(AffiliateClick.class))).thenAnswer(invocation -> {
@@ -104,7 +105,7 @@ class AffiliateRedirectServiceTest {
 
     @Test
     void rejectsUnknownAffiliateCodesWithoutSavingAClick() {
-        when(participationRepository.findByAffiliateCode("missing")).thenReturn(Optional.empty());
+        when(participationRepository.findByAffiliateCodeForUpdate("missing")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.recordClickAndGetDestination("missing", "203.0.113.7"))
                 .isInstanceOf(ResourcesNotFoundException.class);
@@ -114,7 +115,7 @@ class AffiliateRedirectServiceTest {
 
     @Test
     void rejectsLinksForCampaignsThatAreNoLongerActive() {
-        when(participationRepository.findByAffiliateCode("affiliate-code"))
+        when(participationRepository.findByAffiliateCodeForUpdate("affiliate-code"))
                 .thenReturn(Optional.of(participation));
         when(offerApi.getCampaign(31L)).thenReturn(Optional.of(inactiveCampaign()));
 
@@ -127,7 +128,7 @@ class AffiliateRedirectServiceTest {
     @Test
     void rejectsParticipationsDisabledByUnavailableCampaignEvents() {
         participation.setActive(false);
-        when(participationRepository.findByAffiliateCode("affiliate-code"))
+        when(participationRepository.findByAffiliateCodeForUpdate("affiliate-code"))
                 .thenReturn(Optional.of(participation));
 
         assertThatThrownBy(() -> service.recordClickAndGetDestination("affiliate-code", "203.0.113.7"))

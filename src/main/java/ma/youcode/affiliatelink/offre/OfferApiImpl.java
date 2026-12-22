@@ -1,5 +1,7 @@
 package ma.youcode.affiliatelink.offre;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import ma.youcode.affiliatelink.common.exceptions.BudgetEpuiseException;
 import ma.youcode.affiliatelink.common.exceptions.BusinessRuleException;
@@ -22,6 +24,7 @@ class OfferApiImpl implements OfferApi {
 
     private final CampaignRepository campaignRepository;
     private final CampaignMapper campaignMapper;
+    private final EntityManager entityManager;
 
     @Override
     @Transactional(readOnly = true)
@@ -29,11 +32,14 @@ class OfferApiImpl implements OfferApi {
         return campaignRepository.findById(campaignId).map(campaignMapper::toInfo);
     }
 
+    /**
+     * Refusals are thrown before anything is changed, so they do not force a rollback: the
+     * affiliate redirect can still record an unpaid click. Other callers roll back as usual.
+     */
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = BusinessRuleException.class)
     public BudgetReservation reserveBudget(Long campaignId, BigDecimal amount) {
-        Campaign campaign = campaignRepository.findByIdForUpdate(campaignId)
-                .orElseThrow(() -> new ResourcesNotFoundException("Campaign not found"));
+        Campaign campaign = lockCampaign(campaignId);
         if (campaign.getStatus() != CampaignStatus.ACTIVE) {
             throw new BusinessRuleException("Campaign is not active");
         }
@@ -53,8 +59,7 @@ class OfferApiImpl implements OfferApi {
     @Override
     @Transactional
     public void releaseBudget(Long campaignId, BigDecimal amount) {
-        Campaign campaign = campaignRepository.findByIdForUpdate(campaignId)
-                .orElseThrow(() -> new ResourcesNotFoundException("Campaign not found"));
+        Campaign campaign = lockCampaign(campaignId);
         if (amount == null || amount.signum() <= 0 || campaign.getReservedBudget().compareTo(amount) < 0) {
             throw new BusinessRuleException("Invalid campaign budget release");
         }
@@ -74,5 +79,21 @@ class OfferApiImpl implements OfferApi {
     public Page<CampaignInfo> getCampaignsForAdvertiser(Long advertiserId, Pageable pageable) {
         return campaignRepository.findByOffre_AdvertiserId(advertiserId, pageable)
                 .map(campaignMapper::toInfo);
+    }
+
+    /**
+     * Locks the campaign row and reloads it with one SELECT ... FOR UPDATE. The caller may already
+     * have read the campaign in this transaction: a plain read, or a locking query that returns the
+     * copy Hibernate already holds, would give an outdated budget. Once this transaction owns the
+     * lock, its copy is current and must not be read again.
+     */
+    private Campaign lockCampaign(Long campaignId) {
+        Campaign campaign = campaignRepository.findById(campaignId)
+                .orElseThrow(() -> new ResourcesNotFoundException("Campaign not found"));
+        if (entityManager.getLockMode(campaign) != LockModeType.PESSIMISTIC_WRITE) {
+            entityManager.flush();
+            entityManager.refresh(campaign, LockModeType.PESSIMISTIC_WRITE);
+        }
+        return campaign;
     }
 }

@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import ma.youcode.affiliatelink.offre.enums.CampaignStatus;
 import ma.youcode.affiliatelink.offre.enums.PayoutModel;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -16,6 +17,8 @@ import java.time.LocalDate;
 @Setter
 @NoArgsConstructor
 @Entity
+// Update only changed columns: a status change must not overwrite a concurrent reservedBudget.
+@DynamicUpdate
 @Table(name = "campaigns")
 public class Campaign {
 

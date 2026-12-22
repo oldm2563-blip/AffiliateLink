@@ -1,9 +1,11 @@
 package ma.youcode.affiliatelink.affiliate.repository;
 
+import jakarta.persistence.LockModeType;
 import ma.youcode.affiliatelink.affiliate.entity.Participation;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,7 +17,10 @@ public interface ParticipationRepository
 
     boolean existsByPublisherIdAndCampaignId(Long publisherId, Long campaignId);
 
-    Optional<Participation> findByAffiliateCode(String affiliateCode);
+    /** Locks the link so that simultaneous clicks are checked for billing one after the other. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Participation p where p.affiliateCode = :affiliateCode")
+    Optional<Participation> findByAffiliateCodeForUpdate(@Param("affiliateCode") String affiliateCode);
 
     Page<Participation> findByPublisherId(Long publisherId, Pageable pageable);
 

@@ -31,6 +31,7 @@ In prod, secrets come only from environment variables (no `.env`), Hibernate onl
 | `JWT_SECRET` | yes | – | JWT signing key (at least 32 random characters) |
 | `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD` | compose only | – | MySQL container; must match `DB_*` |
 | `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | compose only | – | Grafana login |
+| `IP_HASH_SECRET` | no | value of `JWT_SECRET` | Key used to hash visitor IPs |
 | `OTLP_ENDPOINT` | no | `http://localhost:4318` | OpenTelemetry collector (OTLP/HTTP) |
 | `TRACING_SAMPLING_PROBABILITY` | no | `0.1` (dev: `1.0`) | Share of requests traced |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | no | – | Seeded admin account |

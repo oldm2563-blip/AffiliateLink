@@ -6,6 +6,7 @@ import ma.youcode.affiliatelink.profile.dto.request.CreatePublisherRequestDTO;
 import ma.youcode.affiliatelink.profile.dto.response.PublisherResponseDTO;
 import ma.youcode.affiliatelink.profile.service.PublisherService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -17,6 +18,13 @@ import java.util.List;
 @RequiredArgsConstructor
 public class PublisherController {
     private final PublisherService publisherService;
+
+
+    @GetMapping("/me")
+    public ResponseEntity<PublisherResponseDTO> getMyProfile(
+            @AuthenticationPrincipal(expression = "profileId()") Long profileId) {
+        return ResponseEntity.ok(publisherService.getPublisherById(profileId));
+    }
 
     @PostMapping
     public ResponseEntity<PublisherResponseDTO> createPublisher(@Valid @RequestBody CreatePublisherRequestDTO dto) {

@@ -31,7 +31,7 @@ public class CommissionService {
     private final ApplicationEventPublisher events;
     private final AffiliateMetrics metrics;
 
-    @Transactional
+    @Transactional(noRollbackFor = BusinessRuleException.class)
     public CommissionResponse createForClick(AffiliateClick click, CampaignInfo campaign) {
         if (!click.isBillable() || !"CPC".equals(campaign.payoutModel())) return null;
         return create(CommissionSourceType.CLICK, click.getId(), click, null, campaign,
