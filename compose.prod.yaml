@@ -1,0 +1,80 @@
+name: affiliatelink-prod
+
+services:
+  app:
+    image: 'affiliatelink:${APP_VERSION:-1.0.0}'
+    pull_policy: never   # the image is loaded with "docker load", not downloaded
+    ports:
+      - '${APP_PORT:-80}:8080'
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:?Set MYSQL_DATABASE in .env}
+      DB_USERNAME: ${MYSQL_USER:?Set MYSQL_USER in .env}
+      DB_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      IP_HASH_SECRET: ${IP_HASH_SECRET:-${JWT_SECRET}}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      OTLP_ENDPOINT: http://otel-lgtm:4318
+      TRACING_SAMPLING_PROBABILITY: ${TRACING_SAMPLING_PROBABILITY:-1.0}
+      APP_VERSION: ${APP_VERSION:-1.0.0}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+      otel-lgtm:
+        condition: service_started
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8080/actuator/health/readiness']
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 90s
+    restart: unless-stopped
+
+  mysql:
+    image: 'mysql:8.4'
+    # no "ports": the database is only reachable by the other services
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '--silent']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 60s
+    restart: unless-stopped
+
+  # Catches the emails the app sends (nothing is really delivered).
+  mailpit:
+    image: 'axllent/mailpit:latest'
+    ports:
+      - '127.0.0.1:${MAILPIT_PORT:-8025}:8025'
+    restart: unless-stopped
+
+  otel-lgtm:
+    image: 'grafana/otel-lgtm:latest'
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+    volumes:
+      - './monitoring/grafana/dashboards-provider.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/custom.yaml:ro'
+      - './monitoring/grafana/dashboards:/otel-lgtm/grafana/conf/provisioning/dashboards/custom:ro'
+      - lgtm-data:/data
+    ports:
+      - '127.0.0.1:${GRAFANA_PORT:-3000}:3000'
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+  lgtm-data:

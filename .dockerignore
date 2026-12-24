@@ -1,0 +1,15 @@
+.git
+.idea/
+.vscode/
+target/
+logs/
+monitoring/
+.env
+.env.*
+*.env
+*.env.example
+*.tar
+*.md
+*.drawio
+compose*.yaml
+Dockerfile

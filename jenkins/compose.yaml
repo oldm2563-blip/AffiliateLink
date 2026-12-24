@@ -1,0 +1,18 @@
+name: jenkins
+
+services:
+  jenkins:
+    build: .
+    container_name: jenkins
+    # root + docker.sock lets Jenkins control Docker on this PC.
+    # Local use only: never expose this Jenkins to the Internet.
+    user: root
+    ports:
+      - '127.0.0.1:8090:8080'
+    volumes:
+      - jenkins-home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+volumes:
+  jenkins-home:
