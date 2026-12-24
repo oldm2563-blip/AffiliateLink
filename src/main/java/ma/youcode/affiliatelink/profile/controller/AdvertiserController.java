@@ -6,7 +6,9 @@ import lombok.RequiredArgsConstructor;
 import ma.youcode.affiliatelink.profile.dto.request.CreateAdvertiserRequestDTO;
 import ma.youcode.affiliatelink.profile.dto.response.AdvertiserResponseDTO;
 import ma.youcode.affiliatelink.profile.service.AdvertiserService;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -18,6 +20,13 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AdvertiserController {
     private final AdvertiserService advertiserService;
+
+
+    @GetMapping("/me")
+    public ResponseEntity<AdvertiserResponseDTO> getMyProfile(
+            @AuthenticationPrincipal(expression = "profileId()") Long profileId) {
+        return ResponseEntity.ok(advertiserService.getAdvertiserById(profileId));
+    }
 
     @PostMapping
     public ResponseEntity<AdvertiserResponseDTO> createAdvertiser(@Valid @RequestBody CreateAdvertiserRequestDTO dto) {

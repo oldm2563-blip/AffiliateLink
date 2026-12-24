@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: AffiliateLink
+    orgId: 1
+    folder: AffiliateLink
+    type: file
+    disableDeletion: true
+    editable: false
+    options:
+      path: /otel-lgtm/grafana/conf/provisioning/dashboards/custom

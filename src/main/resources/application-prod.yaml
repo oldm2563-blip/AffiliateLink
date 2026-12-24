@@ -1,0 +1,27 @@
+spring:
+  config:
+    activate:
+      on-profile: prod
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+logging:
+  structured:
+    format:
+      console: ecs
+  level:
+    root: INFO
+    ma.youcode.affiliatelink: INFO
+
+management:
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:0.1}
+
+server:
+  error:
+    include-message: never
+    include-stacktrace: never

@@ -1,8 +1,100 @@
 spring:
   application:
     name: affiliatelink
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
+    open-in-view: false
+    show-sql: false
     hibernate:
       ddl-auto: validate
   flyway:
     enabled: true
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+
+jwt:
+  secret: ${JWT_SECRET}
+  access-token-minutes: ${JWT_ACCESS_TOKEN_MINUTES:180}
+  refresh-token-days: ${JWT_REFRESH_TOKEN_DAYS:7}
+
+admin:
+  email: ${ADMIN_EMAIL:}
+  password: ${ADMIN_PASSWORD:}
+
+affiliatelink:
+  # Key used to hash visitor IPs. Falls back to the JWT secret when IP_HASH_SECRET is not set.
+  ip-hash-secret: ${IP_HASH_SECRET:${jwt.secret}}
+  business:
+    attribution-window: ${AFFILIATE_ATTRIBUTION_WINDOW:30d}
+    billable-click-interval: ${AFFILIATE_BILLABLE_CLICK_INTERVAL:10m}
+    postbacks-per-minute: ${AFFILIATE_POSTBACKS_PER_MINUTE:5}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+    access:
+      default: none
+  endpoint:
+    health:
+      access: read-only
+      probes:
+        enabled: true
+      show-details: never
+    info:
+      access: read-only
+    metrics:
+      access: read-only
+  info:
+    env:
+      enabled: true
+    build:
+      enabled: true
+    java:
+      enabled: true
+  metrics:
+    distribution:
+      percentiles-histogram:
+        affiliate.postbacks: true
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:0.1}
+  # OTLP over HTTP to the grafana/otel-lgtm collector (port 4318).
+  otlp:
+    metrics:
+      export:
+        url: ${OTLP_ENDPOINT:http://localhost:4318}/v1/metrics
+        base-time-unit: seconds
+        step: 15s
+  opentelemetry:
+    resource-attributes:
+      service.name: ${spring.application.name}
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+    logging:
+      export:
+        otlp:
+          endpoint: ${OTLP_ENDPOINT:http://localhost:4318}/v1/logs
+
+logging:
+  level:
+    root: INFO
+    ma.youcode.affiliatelink: INFO
+  pattern:
+    correlation: "[${spring.application.name:},%X{traceId:-},%X{spanId:-}] "
+
+info:
+  app:
+    name: ${spring.application.name}
+    description: Affiliate marketing platform
+    version: ${APP_VERSION:0.0.1-SNAPSHOT}
+    contact: ${APP_CONTACT:team@affiliatelink.local}
+    developer: ${APP_DEVELOPER:AffiliateLink Team}

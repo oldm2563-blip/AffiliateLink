@@ -24,6 +24,10 @@ public abstract class Profile {
     @Column(nullable = false, unique = true)
     protected String email;
 
+    @Column(name = "password_hash", nullable = false)
+    protected String passwordHash;
+
+    @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     protected Status status = Status.PENDING;
@@ -35,5 +39,11 @@ public abstract class Profile {
         this.email = email;
     }
 
+    @PrePersist
+    protected void onCreate() {
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+    }
     
 }
