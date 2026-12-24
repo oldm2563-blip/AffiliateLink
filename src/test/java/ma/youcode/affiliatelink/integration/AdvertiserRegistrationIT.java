@@ -3,6 +3,7 @@ package ma.youcode.affiliatelink.integration;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -16,7 +17,7 @@ class AdvertiserRegistrationIT extends AbstractApiIT {
         long id = registerAdvertiser("ads@acme.com");
 
         // Then
-        mockMvc.perform(get("/api/advertisers/" + id))
+        mockMvc.perform(get("/api/advertisers/" + id).with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("ads@acme.com"))
                 .andExpect(jsonPath("$.status").value("PENDING"));
@@ -35,14 +36,14 @@ class AdvertiserRegistrationIT extends AbstractApiIT {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));
 
-        mockMvc.perform(get("/api/advertisers"))
+        mockMvc.perform(get("/api/advertisers").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
     }
 
     @Test
     void getUnknownAdvertiser_returns404() throws Exception {
-        mockMvc.perform(get("/api/advertisers/999999"))
+        mockMvc.perform(get("/api/advertisers/999999").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
     }

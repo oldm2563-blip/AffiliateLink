@@ -31,7 +31,8 @@ class AdvertiserControllerTest extends AbstractApiIT {
                         .content(REQUEST_BODY))
                 .andExpect(status().isCreated());
 
-        mockMvc.perform(get("/api/advertisers/{id}", profileIdByEmail("advertiser@test.com")))
+        mockMvc.perform(get("/api/advertisers/{id}", profileIdByEmail("advertiser@test.com"))
+                        .with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("advertiser@test.com"))
                 .andExpect(jsonPath("$.companyName").value("Tech Company"))
@@ -47,7 +48,7 @@ class AdvertiserControllerTest extends AbstractApiIT {
         registerAdvertiser("advertiser@test.com");
 
         mockMvc.perform(get("/api/advertisers")
-                        .with(user("testuser")))
+                        .with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].email").value("advertiser@test.com"))
                 .andExpect(jsonPath("$[0].companyName").value("Company advertiser@test.com"));
@@ -60,10 +61,34 @@ class AdvertiserControllerTest extends AbstractApiIT {
         long id = profileIdByEmail("advertiser@test.com");
 
         mockMvc.perform(get("/api/advertisers/{id}", id)
-                        .with(user("testuser")))
+                        .with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
                 .andExpect(jsonPath("$.email").value("advertiser@test.com"))
                 .andExpect(jsonPath("$.companyName").value("Company advertiser@test.com"));
+    }
+
+    @Test
+    void advertiser_canReadOnlyTheirOwnProfile() throws Exception {
+        createActiveAdvertiser("owner@test.com");
+        long otherId = registerAdvertiser("other@test.com");
+        String login = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"owner@test.com","password":"TestPassword123!"}
+                                """))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String token = "Bearer " + com.jayway.jsonpath.JsonPath.<String>read(login, "$.accessToken");
+
+        mockMvc.perform(get("/api/advertisers/me").header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("owner@test.com"));
+        mockMvc.perform(get("/api/advertisers/{id}", otherId).header("Authorization", token))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/advertisers").header("Authorization", token))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/advertisers/{id}", otherId))
+                .andExpect(status().isUnauthorized());
     }
 }

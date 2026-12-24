@@ -49,6 +49,9 @@ class CampaignControllerIT {
     @MockitoBean
     private AdvertiserPostbackRateLimiter rateLimiter;
 
+    @MockitoBean
+    private ma.youcode.affiliatelink.common.observability.AffiliateMetrics affiliateMetrics;
+
     private CurrentUser advertiserUser() {
         return new CurrentUser(100L, 1L, "ADVERTISER");
     }
