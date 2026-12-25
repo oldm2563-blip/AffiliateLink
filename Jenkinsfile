@@ -1,4 +1,4 @@
-// CI: tests -> coverage -> Docker image -> registry.
+// CI/CD: tests -> coverage -> Docker image -> registry -> deployment (main only).
 // If a stage fails, the next ones do not run.
 pipeline {
     agent any
@@ -65,6 +65,26 @@ pipeline {
                 always {
                     sh 'docker logout || true'
                 }
+            }
+        }
+
+        stage('Deploy') {
+            when {
+                branch 'main'
+            }
+            steps {
+                // This key can only run the deploy script on the VPS.
+                // The script goes back to the previous version if the new one is not healthy.
+                withCredentials([sshUserPrivateKey(credentialsId: 'vps-deploy',
+                        keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER')]) {
+                    sh '''
+                        TAG=$(git rev-parse --short=7 HEAD)
+                        ssh -i "$SSH_KEY" -o IdentitiesOnly=yes -o BatchMode=yes \
+                            -o StrictHostKeyChecking=yes -o UserKnownHostsFile=jenkins/known_hosts \
+                            "$SSH_USER@107.170.50.184" "$TAG"
+                    '''
+                }
+                sh 'curl -fsS --retry 5 --retry-delay 5 https://affiliatelink.boutuilkhalid.me/actuator/health'
             }
         }
     }

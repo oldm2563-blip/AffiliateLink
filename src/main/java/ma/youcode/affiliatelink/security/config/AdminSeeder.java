@@ -17,6 +17,7 @@ public class AdminSeeder implements CommandLineRunner {
     private final UserAccountRepository repository;
     private final PasswordEncoder passwordEncoder;
 
+    //Test for CI
     @Value("${admin.email:}")
     private String email;
 
